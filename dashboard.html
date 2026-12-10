@@ -78,15 +78,8 @@
   .note.bad i { background: #e5202e; } .note.info i { background: var(--mute); } .note.info { color: var(--mute); font-weight: 500; }
   .note a { color: inherit; font-weight: 800; }
   .note .why { display: block; font-weight: 500; font-size: 12px; line-height: 1.35; color: var(--mute); margin-top: 2px; } .note .why b { color: var(--ink); }
-  .foot { display: flex; align-items: center; gap: 9px; }
+  .foot { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
   .foot button, .foot a.btn { font: 700 10.5px/1 "Archivo", sans-serif; letter-spacing: .4px; text-transform: uppercase; padding: 10px 8px; cursor: pointer; text-decoration: none; white-space: nowrap; }
-  .tok { flex: 1; min-width: 0; }
-  .tok .l { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--mute); white-space: nowrap; }
-  .tok .l span { white-space: normal; line-height: 1.25; }
-  .tok .l b { color: var(--ink); }
-  .tok .l u { text-decoration: underline; color: var(--link); cursor: pointer; font-weight: 700; }
-  .tok .m { margin-top: 5px; height: 6px; background: var(--t-line); overflow: hidden; }
-  .tok .m i { display: block; height: 100%; background: var(--t-done); }
   /* ---------- phone and narrow windows: one agent under the other, the page scrolls ---------- */
   @media (max-width: 1100px) {
     body { overflow: auto; }
@@ -105,7 +98,7 @@
     .note span { overflow-wrap: anywhere; }
     .cols { display: flex; flex-direction: column; }
     .list { max-height: 330px; flex: none; }
-    .foot { flex-wrap: wrap; } .tok { flex: 1 1 100%; }
+    .foot { flex-wrap: wrap; }
     .fg h2, .hk h2 { font-size: 30px; } .pp h2 { font-size: 21px; letter-spacing: 1px; }
     .pill { font-size: 11px; padding: 6px 8px; }
     .next { flex-wrap: wrap; row-gap: 4px; } .next .l { flex: 1 1 60%; }
@@ -145,7 +138,6 @@
   .fg .tag { border: 2px solid #111014; background: #fff; }
   .fg .tag.soon { background: #ffd400; } .fg .tag.due, .fg .tag.live { background: #e5202e; color: #fff; } .fg .tag.done { background: #c9f2d6; } .fg .tag.maybe { background: #eee6d2; }
   .fg .foot button, .fg .foot a.btn { background: #1d6be0; color: #fff; border: 3px solid #111014; box-shadow: 3px 3px 0 #111014; }
-  .fg .tok .m { border: 2px solid #111014; height: 9px; background: #fff; }
 
   /* ================= Pitch Pulse: its badge — paper white, heavy black, one red beat ================= */
   .card.pp { --ink: #0a0a0a; --mute: #6c6c66; --link: #ff3131; --rule: #e4e4dc; --scroll: #0a0a0a; --t-line: #0a0a0a; --t-now: #ff3131; --t-edge: #0a0a0a; --t-open: #f4f4f0; --t-done: #0a0a0a;
@@ -167,7 +159,6 @@
   .pp .tag.soon { background: #0a0a0a; color: #f4f4f0; } .pp .tag.due, .pp .tag.live { background: #ff3131; color: #fff; } .pp .tag.done { background: #0a0a0a; color: #f4f4f0; }
   .pp .tag.live { animation: beat 1.1s infinite; } @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } }
   .pp .foot button, .pp .foot a.btn { background: #0a0a0a; color: #f4f4f0; border: 0; border-radius: 999px; }
-  .pp .tok .m { border-radius: 3px; } .pp .tok .m i { background: #ff3131; }
   .pp .line24 .now { width: 12px; height: 12px; top: 6px; margin-left: -6px; border-radius: 50%; }
 
   /* ================= حكم القهاوي: the green card table, gold trim, kotchina ================= */
@@ -195,9 +186,7 @@
   .hk .tag { border-radius: 6px; background: #0d3528; color: #a8c4b3; }
   .hk .tag.soon { color: #e7b54a; border: 1px solid rgba(231,181,74,.5); } .hk .tag.due, .hk .tag.live { background: #c1272d; color: #f6ecd4; } .hk .tag.done { background: #e7b54a; color: #0d3528; }
   .hk .foot button, .hk .foot a.btn { background: #c1272d; color: #f6ecd4; border: 2px solid #f6ecd4; border-radius: 10px; }
-  .hk .tok .m { border-radius: 3px; }
   .hk .row .what, .hk .next .l { text-align: left; } .hk .row .what b { font-size: 15px; }
-  .tok .l { flex-direction: column; gap: 1px; } .tok .l b { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -256,18 +245,6 @@ function timeline(p) {
   return h;
 }
 
-function token(p) {
-  const t = p.token;
-  if (ONLINE) return `<div class="tok"><div class="l"><span>Token dates and the token buttons are in the PC app</span></div></div>`;
-  if (!t) return `<div class="tok"><div class="l"><span>Instagram token: sign in to GitHub on this PC to see its dates</span></div><div class="m"></div></div>`;
-  if (t.missing) return `<div class="tok"><div class="l"><span>Instagram token</span><b>not saved</b></div><div class="m"></div></div>`;
-  const d = Math.max(0, t.days_left), until = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(t.expires));
-  if (t.no_expiry) return `<div class="tok" title="${esc(t.note || "")}"><div class="l"><b>Token: works · checked ${t.checked ? ago(t.checked) : "today"}</b><span>${esc(t.status)}</span></div><div class="m"><i style="width:100%"></i></div></div>`;
-  const auto = t.auto ? "auto-renew on" : `<u onclick="act('auto','${p.id}')">turn on auto-renew</u>`;
-  return `<div class="tok" title="${esc("Token " + t.status + ". " + (t.note || ""))}"><div class="l"><b>Token: ${d} days left · until ${until}</b><span>${esc(t.status)} · ${auto}</span></div>
-          <div class="m"><i style="width:${Math.min(100, d / 60 * 100)}%"></i></div></div>`;
-}
-
 function card(p) {
   const up = p.upcoming.length ? p.upcoming.map(u => `<div class="row">
       <div class="time num">${u.at ? hm(u.at) : "—"}<small>${u.at ? dayName(u.at) : "waiting"}</small></div>
@@ -299,7 +276,7 @@ function card(p) {
       <div class="box"><h3>Today <em>${p.posted.length} posted${p.last_post ? " · last " + ago(p.last_post) : ""}</em></h3>
         <div class="list">${notes}${posted}${!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : ""}</div></div>
     </div>
-    <div class="foot">${token(p)}${!ONLINE && p.token && !p.token.missing ? `<button onclick="act('renew','${p.id}')" title="Check the token now (and renew it when auto-renew is on)">Check token</button>` : ""}${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
+    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
   </article>`;
 }
 
@@ -332,12 +309,6 @@ function tick() {
   document.getElementById("clock").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now);
   document.getElementById("date").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(now) + " · Cairo";
   document.querySelectorAll("[data-at]").forEach(el => el.textContent = countdown(el.dataset.at));
-}
-async function act(what, id) {
-  const p = data.projects.find(x => x.id === id);
-  if (what === "auto" && !confirm(`Turn on auto-renew for ${p.name}?\n\nThis saves this PC's GitHub login inside the ${p.name} repo as an encrypted secret, so its weekly job can renew the Instagram token by itself. You do it once.\n\nIt works for Instagram-login tokens (they start with IGAA). A Facebook-login token (starts with EAA) cannot renew itself.`)) return;
-  try { const r = await (await fetch(`/api/v2/action?do=${what}&id=${id}`)).json(); alert(r.text); } catch (e) { alert("The dashboard program did not answer."); }
-  setTimeout(() => load(true), 45000); setTimeout(() => load(true), 90000); load();
 }
 document.getElementById("refresh").onclick = () => { load(true); setTimeout(load, 4000); setTimeout(load, 9000); };
 setInterval(tick, 1000); setInterval(load, ONLINE ? 120000 : 20000); tick(); load(); setTimeout(load, 3000); setTimeout(load, 8000);
