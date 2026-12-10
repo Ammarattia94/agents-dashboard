@@ -1,0 +1,52 @@
+name: Dashboard
+
+# Rebuilds the online copy of the dashboard (the phone link) every 10 minutes and puts it on GitHub Pages.
+# It only reads: run history, state files and configs of the three agent repos, plus public fixtures.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pyyaml tzdata
+      - run: python dashboard.py --export site
+        env:
+          DASH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub switches off schedules in repos with no commits for 60 days; one small commit a week keeps this alive.
+      - name: Weekly heartbeat
+        run: |
+          week=$(date -u +%G-W%V)
+          if [ "$(cat heartbeat.txt 2>/dev/null)" != "$week" ]; then
+            echo "$week" > heartbeat.txt
+            git config user.name "dashboard-bot"; git config user.email "dashboard-bot@users.noreply.github.com"
+            git add heartbeat.txt && git commit -q -m "heartbeat $week" && git push -q || true
+          fi

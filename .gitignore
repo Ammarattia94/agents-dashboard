@@ -1,0 +1,7 @@
+dist/
+build/
+site/
+*.spec
+__pycache__/
+shot*.png
+server.log
