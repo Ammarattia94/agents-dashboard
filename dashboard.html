@@ -247,9 +247,9 @@ function timeline(p) {
 
 function card(p) {
   const up = p.upcoming.length ? p.upcoming.map(u => `<div class="row">
-      <div class="time num">${u.at ? hm(u.at) : "—"}<small>${u.at ? dayName(u.at) : "waiting"}</small></div>
+      <div class="time num">${u.at ? hm(u.at) : "—"}<small>${u.at ? dayName(u.at) : u.state === "skipped" ? "" : "waiting"}</small></div>
       <div class="what"><b dir="auto">${esc(u.label)}</b><span>${esc(u.note || "")}</span></div>
-      <span class="tag ${u.state === "queued" ? "soon" : u.state}" ${u.at && u.state === "soon" ? `data-at="${u.at}"` : ""}>${u.state === "live" ? "LIVE" : u.state === "due" ? "DUE NOW" : u.state === "queued" ? "IN QUEUE" : u.state === "maybe" ? "IF NEEDED" : u.at ? countdown(u.at) : ""}</span></div>`).join("")
+      <span class="tag ${u.state === "queued" || u.state === "next" ? "soon" : u.state === "skipped" ? "maybe" : u.state}" ${u.at && u.state === "soon" ? `data-at="${u.at}"` : ""}>${u.state === "live" ? "LIVE" : u.state === "due" ? "DUE NOW" : u.state === "next" ? "NEXT" : u.state === "queued" ? "IN LINE" : u.state === "skipped" ? "NOT TODAY" : u.state === "maybe" ? "IF NEEDED" : u.at ? countdown(u.at) : ""}</span></div>`).join("")
     : `<div class="empty">Nothing scheduled in the next day and a half.</div>`;
   const posted = p.posted.map(x => `<div class="row">
       <div class="time num">${hm(x.at)}<small>${ago(x.at)}</small></div>

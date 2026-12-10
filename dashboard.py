@@ -405,7 +405,7 @@ FG_LABEL = {"price_changes": "Price changes", "price_watch": "Price watch", "inj
             "fwd_picks": "Forward picks", "flops": "Flops of the week", "club_points": "Points by club", "price_week": "Price moves this gameweek",
             "fixture_runs": "Fixture runs", "clean_sheets": "Clean sheet watch", "dgw_alert": "Double / blank alert", "deadline": "Deadline reminder",
             "versus": "A vs B", "template_xi": "Template XI", "scout_xi": "Scout XI", "history": "Old enemies", "player_of_day": "Player of the day",
-            "stat_of_day": "Stat of the day"}
+            "stat_of_day": "Stat of the day", "quiz": "Quiz Reel"}
 
 
 def fantasy_guru(p: dict, now: datetime) -> dict:
@@ -416,7 +416,7 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     p = {**p, "handle": cfg["brand"]["handle"]}
     sch, done = cfg["schedule"], state.get("done", {})
     local = now.astimezone(CAIRO)
-    posted = [{"at": x["at"], "title": x["summary"], "sub": f"{FG_LABEL.get(x['kind'], x['kind'])} · {x.get('theme', '')} look", "url": x.get("permalink", "")}
+    posted = [{"at": x["at"], "title": x["summary"], "sub": FG_LABEL.get(x['kind'], x['kind']) + (f" · {x['theme']}" if x.get("theme", "").endswith("reel") else f" · {x.get('theme', '')} look"), "url": x.get("permalink", "")}
               for x in state.get("posts", [])]
     real = {(x["kind"], x["at"][:16]) for x in state.get("posts", [])}
     issues = []
@@ -433,9 +433,8 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
         if when and when > now + timedelta(hours=40):
             return
         state_ = "maybe" if maybe else ("due" if when and when <= now else "soon")
-        if queue and when and when <= now:      # these wait their turn: posts are spaced out, so "due" would be a false alarm
-            state_, note = "queued", (note + " · " if note else "") + "waiting its turn"
-        up.append({"at": iso(when), "label": FG_LABEL.get(kind, kind.replace("_", " ").capitalize()), "note": note, "state": state_})
+        up.append({"at": iso(when), "label": FG_LABEL.get(kind, kind.replace("_", " ").capitalize()), "note": note, "state": state_,
+                   "_kind": kind, "_day": key.split(":")[-1] if key.count("-") == 2 and len(key.split(":")[-1]) == 10 else ""})
 
     for day in (local.date(), local.date() + timedelta(days=1)):
         add("price_changes", f"price_changes:{day}", at_local(day, sch["price_changes"]))
@@ -483,13 +482,47 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
                     add(kind, f"{kind}:{last['id']}", at_local(local.date(), at), f"GW{last['id']}", queue=True)
     except Exception as exc:
         facts["warnings"].append({"level": "warn", "text": f"Could not read FPL fixtures for the schedule ({type(exc).__name__})"})
-    # a queue that has not moved for three hours in the daytime is a real delay
-    waiting = [u for u in up if u["state"] == "queued"]
+    # Posts whose time has come go out one at a time, most important first, spaced apart and never in the quiet
+    # hours. Give each one the time it should really go out, so the list reads as a plan and not as a pile.
     newest = max((x["at"] for x in posted), default=None)
     quiet = sch.get("quiet_hours") or ["00:00", "00:00"]
-    asleep = (lambda t, a, b: a <= t < b if a <= b else (t >= a or t < b))(local.strftime("%H:%M"), quiet[0], quiet[1])
-    if waiting and not asleep and (not newest or now - ts(newest) > timedelta(hours=3)):
-        waiting[0]["state"] = "due"
+    in_quiet = lambda t: (lambda x, a, b: a <= x < b if a <= b else (x >= a or x < b))(t.astimezone(CAIRO).strftime("%H:%M"), quiet[0], quiet[1])  # noqa: E731
+    try:
+        order = re.findall(r'"(\w+)"', re.search(r"ORDER = \[(.*?)\]", repo_file(repo, "src/fantasyguru/schedule.py", 900), re.S).group(1))
+    except Exception:
+        order = []
+    rank = lambda u: order.index(u["_kind"]) if u["_kind"] in order else len(order)  # noqa: E731
+    urgent = {"roundup", "deadline", "captain"}
+    line = sorted((u for u in up if u["state"] == "due" and u["_kind"] not in urgent), key=rank)
+    gap = timedelta(minutes=float(sch.get("min_gap_minutes", 0) or 0))
+    step = gap + timedelta(minutes=8)                      # GitHub's timer adds a few minutes to every turn
+    limit = int(sch.get("max_posts_per_day", 0) or 0)
+    sent = {}
+    for x in posted:
+        d = ts(x["at"]).astimezone(CAIRO).date()
+        sent[d] = sent.get(d, 0) + 1
+    slot = max(now + timedelta(minutes=5), ts(newest) + gap if newest else now)
+    stale = bool(line) and not in_quiet(now) and (not newest or now - ts(newest) > timedelta(hours=3))
+    for n, u in enumerate(line):
+        for _ in range(400):                               # move past the quiet hours and past full days
+            day = slot.astimezone(CAIRO).date()
+            if in_quiet(slot):
+                slot += timedelta(minutes=10)
+            elif limit and sent.get(day, 0) >= limit:
+                slot = at_local(day + timedelta(days=1), "00:00")
+            else:
+                break
+        day = slot.astimezone(CAIRO).date()
+        if u["_day"] and u["_day"] != day.isoformat():     # a daily post that no longer fits today is not carried over
+            u.update(at=None, state="skipped", note="no room left today, back tomorrow")
+            continue
+        if n == 0 and stale:                               # nothing has gone out for three hours in the daytime: a real delay
+            continue
+        u.update(at=iso(slot), state="next" if n == 0 else "queued", note=(u["note"] + " · " if u["note"] else "") + "estimated time")
+        sent[day] = sent.get(day, 0) + 1
+        slot += step
+    for u in up:
+        u.pop("_kind", None); u.pop("_day", None)
     token = token_facts(repo, now, "Meta shows no end date for this token; 60 days is the safe assumption")
     return finish(p, now, facts, posted, up, issues, [], stats, token)
 
