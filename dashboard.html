@@ -30,7 +30,8 @@
   .tile .s { font-size: 12px; color: #a9abb3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 
   /* ---------- shared card skeleton; every look below fills in its own skin ---------- */
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; min-height: 0; padding: 0 8px 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); grid-auto-rows: 100%; gap: 20px; min-height: 0; padding: 0 8px 8px 0; overflow-y: auto; }
+  .grid::-webkit-scrollbar { width: 8px; } .grid::-webkit-scrollbar-thumb { background: #3a3d45; border-radius: 4px; }
   .card { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 11px; padding: 18px; color: var(--ink); overflow: hidden; }
   .head { position: relative; display: flex; align-items: center; gap: 12px; }
   .avatar { width: 58px; height: 58px; flex: none; display: grid; place-items: center; }
@@ -75,7 +76,8 @@
   .note { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; font-size: 12.5px; font-weight: 600; }
   .note i { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #f0a000; }
   .note.bad i { background: #e5202e; } .note.info i { background: var(--mute); } .note.info { color: var(--mute); font-weight: 500; }
-  .note a { color: inherit; }
+  .note a { color: inherit; font-weight: 800; }
+  .note .why { display: block; font-weight: 500; font-size: 12px; line-height: 1.35; color: var(--mute); margin-top: 2px; } .note .why b { color: var(--ink); }
   .foot { display: flex; align-items: center; gap: 9px; }
   .foot button, .foot a.btn { font: 700 10.5px/1 "Archivo", sans-serif; letter-spacing: .4px; text-transform: uppercase; padding: 10px 8px; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .tok { flex: 1; min-width: 0; }
@@ -94,7 +96,7 @@
     .clock { margin-left: 0; text-align: left; flex: 1; } .clock b { font-size: 22px; }
     .summary { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .tile { padding: 10px 12px; } .tile .v { font-size: 20px; } .tile .s { white-space: normal; }
-    .grid { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 0 6px 6px 0; }
+    .grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; overflow: visible; gap: 22px; padding: 0 6px 6px 0; }
     .card { overflow: hidden; min-width: 0; }
     .head { flex-wrap: wrap; row-gap: 8px; } .head .t { flex: 1 1 60%; } .head p { white-space: normal; }
     .hk .stats { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
@@ -110,6 +112,18 @@
   }
   @media (min-width: 620px) and (max-width: 1100px) { .summary { grid-template-columns: repeat(4, 1fr); } }
   .loading { grid-column: 1 / -1; display: grid; place-items: center; color: #8d8f98; font-size: 15px; }
+
+  /* ================= plain: a page that has no design of its own yet (colours come from PROJECTS) ================= */
+  .card.plain { --ink: #15161a; --mute: #6b6e78; --link: var(--a2); --rule: #e6e7ec; --scroll: #b9bcc6; --t-line: #d5d7de; --t-now: var(--a2); --t-edge: var(--a); --t-open: #fff; --t-done: var(--a);
+                background: #fbfbfd; border-radius: 14px; border-top: 10px solid var(--a); }
+  .plain .avatar { border-radius: 14px; background: var(--a); color: #fff; font: 400 22px/1 "Archivo Black", sans-serif; }
+  .plain h2 { font: 400 24px/1.1 "Archivo Black", sans-serif; }
+  .plain .pill { background: #eef0f4; border-radius: 999px; }
+  .plain .stat { background: #eef0f4; border-radius: 10px; border-bottom: 3px solid var(--a); } .plain .stat b { font: 400 22px/1.15 "Archivo Black", sans-serif; } .plain .stat.bad b { color: #d0262d; } .plain .stat span { color: #6b6e78; }
+  .plain .next { background: var(--a); color: #fff; border-radius: 10px; } .plain .next .c { font: 400 20px/1 "Archivo Black", sans-serif; }
+  .plain .box { border: 1.5px solid #d5d7de; border-radius: 10px; background: #fff; } .plain .box h3 { font: 400 13px/1 "Archivo Black", sans-serif; letter-spacing: 1.5px; text-transform: uppercase; }
+  .plain .tag { border-radius: 6px; background: #eef0f4; } .plain .tag.due, .plain .tag.live { background: #d0262d; color: #fff; } .plain .tag.done { background: var(--a); color: #fff; }
+  .plain .foot button, .plain .foot a.btn { background: #15161a; color: #fff; border: 0; border-radius: 8px; }
 
   /* ================= Fantasy Guru: the comic look of its posts ================= */
   .card.fg { --ink: #111014; --mute: #5a524a; --link: #e5202e; --rule: #e9dfc6; --scroll: #111014; --t-line: #111014; --t-now: #e5202e; --t-edge: #111014; --t-open: #fff; --t-done: #ffd400;
@@ -189,12 +203,12 @@
 <body>
 <div class="page">
   <header>
-    <h1>Agents Control Room<small id="sub">Three Instagram agents · live from GitHub</small></h1>
+    <h1>Agents Control Room<small id="sub">Instagram agents · live from GitHub</small></h1>
     <div class="clock"><b class="num" id="clock">--:--:--</b><span id="date">Cairo</span></div>
     <button id="refresh">Refresh</button>
   </header>
   <section class="summary" id="summary"></section>
-  <main class="grid" id="grid"><div class="loading">Reading the three agents…</div></main>
+  <main class="grid" id="grid"><div class="loading">Reading the agents…</div></main>
 </div>
 <script>
 const TZ = "Africa/Cairo";
@@ -202,7 +216,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const hm = d => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(d));
 const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(d));
 const dayName = d => dayKey(d) === dayKey(Date.now()) ? "today" : new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" }).format(new Date(d));
-let data = null;
+let data = null, build = null;
 const ONLINE = !/^(127\.0\.0\.1|localhost)$/.test(location.hostname);  // the phone link: a page GitHub rebuilds every 10 minutes
 
 // each agent's own mark: the comic burst, the ball on a pulse line, a playing card
@@ -265,11 +279,15 @@ function card(p) {
       <div class="what"><b dir="auto">${esc(x.title)}</b><span dir="auto">${esc(x.sub || "")}</span></div>
       ${x.url ? `<a class="open" href="${esc(x.url)}" target="_blank">open ↗</a>` : `<span class="tag done">POSTED</span>`}</div>`).join("");
   const notes = [...p.warnings.map(w => `<div class="note ${w.level === "bad" ? "bad" : w.level === "info" ? "info" : ""}"><i></i><span>${esc(w.text)}</span></div>`),
-                 ...p.issues.map(i => `<div class="note ${i.info ? "info" : "bad"}"><i></i><span dir="auto">${i.at ? `${hm(i.at)} · ` : ""}${i.url ? `<a href="${esc(i.url)}" target="_blank">${esc(i.text)} ↗</a>` : esc(i.text)}</span></div>`)].join("");
+                 ...p.issues.map(i => `<div class="note ${i.info ? "info" : "bad"}"><i></i><span dir="auto">${i.at ? `${hm(i.at)} · ` : ""}${i.url ? `<a href="${esc(i.url)}" target="_blank">${esc(i.text)} ↗</a>` : esc(i.text)}${
+                   i.why ? `<span class="why" title="${esc((i.step ? "Step: " + i.step + "\n" : "") + (i.raw || ""))}"><b>Why:</b> ${esc(i.why)}</span>` : ""}${
+                   i.url && !i.info ? `<span class="why">${i.recovered ? "A later run worked, so posting carried on." : "No run has succeeded since."}</span>` : ""}</span></div>`)].join("");
   const stats = p.stats.slice(0, 4).map(s => `<div class="stat ${s.bad ? "bad" : ""}"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
   const n = p.next, about = [p.handle, TAGLINE[p.id] || p.about].filter(Boolean).join(" · ");
-  return `<article class="card ${p.id}">${EXTRA[p.id]}
-    <div class="head"><div class="avatar">${AVATAR[p.id]}</div>
+  const skin = AVATAR[p.skin] ? p.skin : "plain";
+  const initials = esc(p.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
+  return `<article class="card ${skin}" style="--a:${esc(p.accent || "#3355dd")};--a2:${esc(p.accent2 || "#d0262d")}">${EXTRA[skin] || ""}
+    <div class="head"><div class="avatar">${AVATAR[skin] || initials}</div>
       <div class="t"><h2 dir="auto">${esc(p.name)}</h2><p dir="auto">${esc(about)}</p></div>
       <div class="pill ${p.health.level}"><i></i>${esc(p.health.text)}</div></div>
     <div class="stats">${stats}</div>
@@ -291,16 +309,22 @@ function render() {
   const nexts = P.filter(p => p.next).map(p => ({ ...p.next, who: p.name })).sort((a, b) => a.at.localeCompare(b.at));
   const ok = P.filter(p => p.health.level === "ok").length, bad = P.filter(p => p.health.level === "bad").length, fails = sum("Failed runs");
   document.getElementById("summary").innerHTML = `
-    <div class="tile"><div class="k">Posted today</div><div class="v">${sum("Posted today")}</div><div class="s">across the three pages</div></div>
+    <div class="tile"><div class="k">Posted today</div><div class="v">${sum("Posted today")}</div><div class="s">across the ${P.length} pages</div></div>
     <div class="tile" style="--c:${fails ? "#ff5b6b" : "#3ddc84"}"><div class="k">Failed runs today</div><div class="v">${fails}</div><div class="s">${fails ? "see the red line on that agent's card" : "nothing has failed"}</div></div>
     <div class="tile" style="--c:#ffd400"><div class="k">Next post</div><div class="v" ${nexts[0] ? `data-at="${nexts[0].at}"` : ""}>${nexts[0] ? countdown(nexts[0].at) : "—"}</div><div class="s" dir="auto">${nexts[0] ? esc(nexts[0].who + " · " + nexts[0].label + " · " + hm(nexts[0].at)) : "nothing scheduled"}</div></div>
-    <div class="tile" style="--c:${bad ? "#ff5b6b" : ok === P.length ? "#3ddc84" : "#ffb92e"}"><div class="k">Agents healthy</div><div class="v">${ok} of ${P.length}</div><div class="s" dir="auto">${esc(P.filter(p => p.health.level !== "ok").map(p => p.name + ": " + p.health.text).join(" · ") || "all three are running normally")}</div></div>`;
-  document.getElementById("grid").innerHTML = P.map(card).join("");
-  document.getElementById("sub").textContent = `Three Instagram agents · updated ${ago(data.updated)}${ONLINE ? " · refreshes about every 10 minutes" : data.signed_in ? "" : " · not signed in to GitHub, refreshing every 10 min"}`;
+    <div class="tile" style="--c:${bad ? "#ff5b6b" : ok === P.length ? "#3ddc84" : "#ffb92e"}"><div class="k">Agents healthy</div><div class="v">${ok} of ${P.length}</div><div class="s" dir="auto">${esc(P.filter(p => p.health.level !== "ok").map(p => p.name + ": " + p.health.text).join(" · ") || "all of them are running normally")}</div></div>`;
+  const grid = document.getElementById("grid");
+  grid.style.setProperty("--n", Math.min(P.length, innerWidth >= 2300 ? 4 : 3));
+  const keep = [...grid.querySelectorAll(".list")].map(l => l.scrollTop), top = grid.scrollTop;   // do not jump back to the top on every refresh
+  grid.innerHTML = P.map(card).join("");
+  grid.querySelectorAll(".list").forEach((l, i) => l.scrollTop = keep[i] || 0); grid.scrollTop = top;
+  document.getElementById("sub").textContent = `${P.length} Instagram agents · updated ${ago(data.updated)}${ONLINE ? " · refreshes about every 10 minutes" : data.signed_in ? "" : " · not signed in to GitHub, refreshing every 10 min"}`;
 }
 
 async function load(force) {
-  try { data = await (await fetch(ONLINE ? "data.json?t=" + Date.now() : force === true ? "/api/refresh" : "/api/data")).json(); render(); }
+  try { data = await (await fetch(ONLINE ? "data.json?t=" + Date.now() : force === true ? "/api/v2/refresh" : "/api/v2/data")).json();
+        if (data.build) { if (build && data.build !== build) return location.reload(); build = data.build; }
+        render(); }
   catch (e) { document.getElementById("sub").textContent = ONLINE ? "Could not load the data. Check the connection and press Refresh." : "The dashboard program is not answering. Close this window and open it again."; }
 }
 function tick() {
@@ -312,7 +336,7 @@ function tick() {
 async function act(what, id) {
   const p = data.projects.find(x => x.id === id);
   if (what === "auto" && !confirm(`Turn on auto-renew for ${p.name}?\n\nThis saves this PC's GitHub login inside the ${p.name} repo as an encrypted secret, so its weekly job can renew the Instagram token by itself. You do it once.\n\nIt works for Instagram-login tokens (they start with IGAA). A Facebook-login token (starts with EAA) cannot renew itself.`)) return;
-  try { const r = await (await fetch(`/api/action?do=${what}&id=${id}`)).json(); alert(r.text); } catch (e) { alert("The dashboard program did not answer."); }
+  try { const r = await (await fetch(`/api/v2/action?do=${what}&id=${id}`)).json(); alert(r.text); } catch (e) { alert("The dashboard program did not answer."); }
   setTimeout(() => load(true), 45000); setTimeout(() => load(true), 90000); load();
 }
 document.getElementById("refresh").onclick = () => { load(true); setTimeout(load, 4000); setTimeout(load, 9000); };

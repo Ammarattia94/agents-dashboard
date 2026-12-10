@@ -10,8 +10,10 @@ Online: python dashboard.py --export site   (what the GitHub workflow runs every
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -34,13 +36,19 @@ UTC = timezone.utc
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 HAKAM_LOG = Path(r"D:\Personal\Projects\7akam elahawy\hakam-bot\cache\queue_task.log")
 TOKEN_DAYS = 60
+BUILD = hashlib.md5((HERE / "dashboard.html").read_bytes()).hexdigest()[:10]  # open windows reload themselves when this changes
 
+# To add a page, add one line here and rebuild (build.cmd) / push (the online copy).
+#   kind: which reader to use. "generic" works for any repo that has .github/workflows/post.yml,
+#         state/posted.json with a "posts" list, and config.yaml with brand.handle. It shows health, today's posts,
+#         failures with their reason, and the token. A page gets its own reader only when its schedule should show too.
+#   skin: the card design in dashboard.html ("plain" is drawn from the two accent colours).
 PROJECTS = [
-    {"id": "fg", "name": "Fantasy Guru", "repo": "fantasyguru", "accent": "#ffc21a", "accent2": "#ff3b4e",
+    {"id": "fg", "kind": "fantasyguru", "skin": "fg", "name": "Fantasy Guru", "repo": "fantasyguru", "accent": "#ffc21a", "accent2": "#ff3b4e",
      "about": "FPL: prices, injuries, captains, round-ups"},
-    {"id": "pp", "name": "Pitch Pulse", "repo": "akhbar", "accent": "#00e08a", "accent2": "#3fd8ff",
+    {"id": "pp", "kind": "akhbar", "skin": "pp", "name": "Pitch Pulse", "repo": "akhbar", "accent": "#0a0a0a", "accent2": "#ff3131",
      "about": "Match results, MVPs, today's matches"},
-    {"id": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#ff8a3d", "accent2": "#ffd9a0",
+    {"id": "hk", "kind": "hakam", "skin": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#0d3528", "accent2": "#e7b54a",
      "about": "«من اللاعب؟» reels"},
 ]
 
@@ -129,15 +137,25 @@ def at_local(day, hhmm: str) -> datetime:
 # ---------------------------------------------------------------- shared parts
 
 
-def run_facts(repo: str, now: datetime, watcher: bool) -> dict:
-    """Today's workflow runs: failures, what is running, whether the watcher is alive."""
+def run_facts(repo: str, now: datetime, watcher: bool, labels: dict | None = None, what: str = "Post") -> dict:
+    """Today's workflow runs: failures (which post, and why), what is running, whether the watcher is alive."""
     runs = gh(repo, "actions/runs?per_page=60")["workflow_runs"]
     today = now.astimezone(CAIRO).date()
     post = [r for r in runs if r["path"].endswith("post.yml")]
     mine = [r for r in post if ts(r["created_at"]).astimezone(CAIRO).date() == today]
-    failed = [r for r in mine if r["conclusion"] == "failure"]
     done = [r for r in post if r["status"] == "completed"]
-    out = {"runs_today": len(mine), "failed": [{"at": r["created_at"], "text": "Run failed", "url": r["html_url"]} for r in failed],
+    failed = []
+    for r in mine:
+        if r["conclusion"] != "failure":
+            continue
+        try:
+            d = failure_details(repo, r["id"], labels or {}, what)
+        except Exception:
+            d = {"what": what, "why": "", "raw": "", "step": ""}
+        later_ok = any(x["conclusion"] == "success" and x["created_at"] > r["created_at"] for x in post)
+        failed.append({"at": r["created_at"], "text": f"{d['what']}: failed", "why": d["why"], "raw": d["raw"], "step": d["step"],
+                       "recovered": later_ok, "url": r["html_url"]})
+    out = {"runs_today": len(mine), "failed": failed,
            "running": any(r["status"] != "completed" for r in post),
            "last_failed": bool(done and done[0]["conclusion"] == "failure"),
            "last_run": done[0]["created_at"] if done else None, "warnings": []}
@@ -150,6 +168,70 @@ def run_facts(repo: str, now: datetime, watcher: bool) -> dict:
     return out
 
 
+# What a log line means, in plain words. First match wins; {0} is the first group of the pattern.
+PLAIN = [
+    (r"Unable to locate package|Failed to install browsers|has no installation candidate",
+     "GitHub's build machine could not install the browser that draws the images. A fault on GitHub's side, not in the post."),
+    (r"transfermarkt\S* -> (\d+)", "Transfermarkt refused the request coming from GitHub (it answered {0}), so the reel could not be built."),
+    (r"OAuthException|Error validating access token|\"code\": ?190\b", "Instagram refused the token: it has expired or was withdrawn. A new token is needed."),
+    (r"Application request limit|rate limit|\(#4\)|\"code\": ?(?:4|17|32)\b", "Instagram's hourly limit was reached."),
+    (r"media.{0,40}not (?:ready|available)|\"code\": ?9007\b", "Instagram had not finished processing the media in time."),
+    (r"ConnectTimeout|ReadTimeout|ConnectError|timed out|Temporary failure in name resolution", "A connection timed out."),
+    (r"HTTP/\S+ 5\d\d|Server Error|Bad Gateway|Service Unavailable", "The other side answered with a server error."),
+    (r"failed to push|could not save state|\[rejected\]", "The bot could not save its notes back to GitHub."),
+    (r"ModuleNotFoundError|ImportError|SyntaxError|NameError|TypeError|KeyError|AttributeError", "An error in the bot's own code."),
+]
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_cache_fail: dict[tuple, dict] = {}
+
+
+def failure_details(repo: str, run_id: int, labels: dict, what: str) -> dict:
+    """Which post a failed run was building, the step it stopped at, and the reason in plain words."""
+    if (repo, run_id) in _cache_fail:
+        return _cache_fail[(repo, run_id)]
+    jobs = gh(repo, f"actions/runs/{run_id}/jobs")["jobs"]
+    bad = next((j for j in jobs if j["conclusion"] == "failure" and j["name"] != "alert"), None)
+    step = next((st["name"] for st in (bad or {}).get("steps", []) if st["conclusion"] == "failure"), "")
+    out = {"what": what, "step": step, "raw": "", "why": f"Stopped at the step “{step}”." if step else ""}
+    complete = True
+    try:  # which post: the check job prints "due: <kind>" or sets kind=/slot=
+        check = next((j for j in jobs if j["name"] == "check" and j["conclusion"] == "success"), None)
+        if check and labels:
+            for line in job_log(repo, check["id"]).splitlines():
+                m = re.match(r"(?:due: |kind=|slot=)([a-z_]+)", line[29:])
+                if m and m.group(1) in labels:
+                    out["what"] = labels[m.group(1)]
+                    break
+    except Exception:
+        complete = False
+    try:  # why: the lines just before the first error mark of the failed job
+        lines = [_ANSI.sub("", l[29:]) for l in job_log(repo, bad["id"]).splitlines()] if bad else []
+        stop = next((i for i, l in enumerate(lines) if l.startswith("##[error]")), None)
+        if stop is not None:
+            block = [l for l in lines[max(0, stop - 40):stop] if l.strip() and not l.startswith(("##[", "  ")) and not re.match(r"[a-z_]+=\S*$", l)]
+            marked = lines[stop][9:].strip()
+            said = [l for l in block if re.search(r"(?i)\b(error|failed|fatal|exception|refused|denied)\b|^E: ", l)]
+            raw = marked if not marked.startswith("Process completed") else (said[-1] if said else (block[-1] if block else ""))
+            if any(l.startswith("Traceback") for l in block):
+                raw = block[-1]
+            out["raw"] = raw.strip()[:300]
+            text = "\n".join(block + [marked])
+            for pattern, plain in PLAIN:
+                m = re.search(pattern, text, re.I)
+                if m:
+                    out["why"] = plain.format(*m.groups())
+                    break
+            else:
+                out["why"] = out["raw"] or out["why"]
+        elif bad:
+            complete = False
+    except Exception:
+        complete = False
+    if complete:
+        _cache_fail[(repo, run_id)] = out
+    return out
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -157,14 +239,25 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def job_log(repo: str, job_id: int) -> str:
     """A job's log. GitHub answers with a redirect to a storage link that must be opened without our login."""
+    key = f"joblog:{repo}:{job_id}"
+    if key in _cache:
+        return _cache[key][1]
     req = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/actions/jobs/{job_id}/logs",
-                                 headers={"Authorization": f"Bearer {TOKEN}", "User-Agent": "agents-dashboard"})
-    try:
-        urllib.request.build_opener(_NoRedirect).open(req, timeout=15)
-    except urllib.error.HTTPError as exc:
-        if exc.code in (301, 302, 307) and exc.headers.get("Location"):
-            return fetch(exc.headers["Location"], raw=True)
-    return ""
+                                 headers={"User-Agent": "agents-dashboard", **({"Authorization": f"Bearer {TOKEN}"} if TOKEN else {})})
+    last: Exception | None = None
+    for wait in (6, 8, 15):
+        try:
+            urllib.request.build_opener(_NoRedirect).open(req, timeout=wait)
+            return ""
+        except urllib.error.HTTPError as exc:
+            if exc.code in (301, 302, 307) and exc.headers.get("Location"):
+                text = fetch(exc.headers["Location"], raw=True)
+                _cache[key] = (time.time(), text)
+                return text
+            raise
+        except Exception as exc:
+            last = exc
+    raise last
 
 
 def token_check(repo: str) -> dict:
@@ -312,7 +405,7 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     repo = p["repo"]
     cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900))
     state = json.loads(repo_file(repo, "state/posted.json"))
-    facts = run_facts(repo, now, watcher=True)
+    facts = run_facts(repo, now, watcher=True, labels=FG_LABEL)
     p = {**p, "handle": cfg["brand"]["handle"]}
     sch, done = cfg["schedule"], state.get("done", {})
     local = now.astimezone(CAIRO)
@@ -383,7 +476,7 @@ def pitch_pulse(p: dict, now: datetime) -> dict:
     repo = p["repo"]
     cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900))
     state = json.loads(repo_file(repo, "state/posted.json"))
-    facts = run_facts(repo, now, watcher=True)
+    facts = run_facts(repo, now, watcher=True, labels={"matches": "Match post", "fixtures": "Today's matches", "fpl": "FPL post", "news": "News post"})
     handle = cfg["brand"]["handle"]
     p = {**p, "handle": "" if handle == "@pitchpulse" else handle}
     local = now.astimezone(CAIRO)
@@ -436,7 +529,7 @@ def hakam(p: dict, now: datetime) -> dict:
     repo = p["repo"]
     cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900))
     state = json.loads(repo_file(repo, "state/posted.json"))
-    facts = run_facts(repo, now, watcher=False)
+    facts = run_facts(repo, now, watcher=False, what="Reel «من اللاعب؟»")
     p = {**p, "handle": (cfg.get("brand") or {}).get("handle", "")}
     sch = cfg["schedule"]
     local = now.astimezone(CAIRO)
@@ -493,7 +586,26 @@ def hakam(p: dict, now: datetime) -> dict:
 
 # ---------------------------------------------------------------- server
 
-COLLECT = {"fg": fantasy_guru, "pp": pitch_pulse, "hk": hakam}
+def generic(p: dict, now: datetime) -> dict:
+    """Any page built the same way as the others: health, today's posts, failures and the token. No schedule."""
+    repo = p["repo"]
+    facts = run_facts(repo, now, watcher=False)
+    try:
+        cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900)) or {}
+    except Exception:
+        cfg = {}
+    try:
+        posts = json.loads(repo_file(repo, "state/posted.json")).get("posts", [])
+    except Exception:
+        posts = []
+        facts["warnings"].append({"level": "info", "text": "No state/posted.json with a posts list: today's posts cannot be listed"})
+    p = {**p, "handle": (cfg.get("brand") or {}).get("handle", "")}
+    posted = [{"at": x["at"], "title": x.get("summary") or x.get("title") or x.get("name") or x.get("kind") or "Post",
+               "sub": x.get("kind") or x.get("slot") or "", "url": x.get("permalink", "")} for x in posts if isinstance(x, dict) and x.get("at")]
+    return finish(p, now, facts, posted, [], [], [], [], token_facts(repo, now))
+
+
+COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "generic": generic}
 snapshot: dict = {"projects": [], "updated": None, "loading": True}
 lock, last_seen, force = threading.Lock(), time.time(), threading.Event()
 
@@ -504,7 +616,7 @@ def collect() -> None:
 
     def one(p: dict) -> None:
         try:
-            results[p["id"]] = COLLECT[p["id"]](p, now)
+            results[p["id"]] = COLLECT.get(p.get("kind"), generic)(p, now)
         except Exception as exc:
             results[p["id"]] = exc
 
@@ -525,7 +637,7 @@ def collect() -> None:
     local = now.astimezone(CAIRO)
     start = datetime(local.year, local.month, local.day, tzinfo=CAIRO)
     with lock:
-        snapshot.update(projects=out, updated=iso(now), loading=False, day_start=iso(start), signed_in=bool(TOKEN))
+        snapshot.update(projects=out, updated=iso(now), loading=False, day_start=iso(start), signed_in=bool(TOKEN), build=BUILD)
 
 
 def loop() -> None:
@@ -545,10 +657,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         global last_seen
+        if self.path.startswith("/api/") and not self.path.startswith("/api/v2/"):
+            # a window left open from an older version of the app: its page then tells the user to close and reopen it
+            self.send_response(410)
+            self.send_header("Content-Type", "text/plain")
+            self.end_headers()
+            self.wfile.write(b"This window is from an older version. Close it and open the dashboard again.")
+            return
         last_seen = time.time()
-        if self.path.startswith("/api/refresh"):
+        if self.path.startswith("/api/v2/refresh"):
             force.set()
-        if self.path.startswith("/api/action"):
+        if self.path.startswith("/api/v2/action"):
             from urllib.parse import parse_qs, urlparse
             q = parse_qs(urlparse(self.path).query)
             result = action(q.get("do", [""])[0], q.get("id", [""])[0])
