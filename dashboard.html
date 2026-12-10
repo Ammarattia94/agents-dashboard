@@ -60,6 +60,7 @@
   .cols { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); gap: 11px; }
   .box { min-height: 0; display: flex; flex-direction: column; }
   .box h3 { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 12px 6px; }
+  .tabs a { cursor: pointer; opacity: .4; margin-right: 14px; } .tabs a.on { opacity: 1; border-bottom: 3px solid currentColor; }
   .box h3 em { font: 700 11px/1 "Archivo", sans-serif; font-style: normal; letter-spacing: .5px; text-transform: none; color: var(--mute); }
   .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 5px 5px; }
   .list::-webkit-scrollbar { width: 6px; } .list::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 3px; }
@@ -245,6 +246,14 @@ function timeline(p) {
   return h;
 }
 
+const VIEW = {};      // which tab each card's lower box shows: "today" (default) or "works"
+document.addEventListener("click", e => {
+  const a = e.target.closest(".tabs a");
+  if (!a) return;
+  VIEW[a.parentElement.dataset.id] = a.dataset.tab;
+  render();
+});
+
 function card(p) {
   const up = p.upcoming.length ? p.upcoming.map(u => `<div class="row">
       <div class="time num">${u.at ? hm(u.at) : "—"}<small>${u.at ? dayName(u.at) : u.state === "skipped" ? "" : "waiting"}</small></div>
@@ -259,6 +268,11 @@ function card(p) {
                  ...p.issues.map(i => `<div class="note ${i.info ? "info" : "bad"}"><i></i><span dir="auto">${i.at ? `${hm(i.at)} · ` : ""}${i.url ? `<a href="${esc(i.url)}" target="_blank">${esc(i.text)} ↗</a>` : esc(i.text)}${
                    i.why ? `<span class="why" title="${esc((i.step ? "Step: " + i.step + "\n" : "") + (i.raw || ""))}"><b>Why:</b> ${esc(i.why)}</span>` : ""}${
                    i.url && !i.info ? `<span class="why">${i.recovered ? "A later run worked, so posting carried on." : "No run has succeeded since."}</span>` : ""}</span></div>`)].join("");
+  const hasWorks = (p.works || []).length > 0, showWorks = hasWorks && VIEW[p.id] === "works";
+  const works = (p.works || []).map((w, i) => `<div class="row">
+      <div class="time num">♥ ${w.avg_likes}<small>per post</small></div>
+      <div class="what"><b>${i + 1}. ${esc(w.label)}</b><span>${w.posts} post${w.posts > 1 ? "s" : ""} · ${w.likes} likes · ${w.comments} comments in all</span></div>
+      <span class="tag ${i === 0 ? "done" : "maybe"}">💬 ${w.avg_comments}</span></div>`).join("");
   const stats = p.stats.slice(0, 4).map(s => `<div class="stat ${s.bad ? "bad" : ""}"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
   const n = p.next, about = [p.handle, TAGLINE[p.id] || p.about].filter(Boolean).join(" · ");
   const skin = AVATAR[p.skin] ? p.skin : "plain";
@@ -273,8 +287,10 @@ function card(p) {
     <div class="line24">${timeline(p)}</div>
     <div class="cols">
       <div class="box"><h3>Coming up <em>${p.upcoming.length} in the next day</em></h3><div class="list">${up}</div></div>
-      <div class="box"><h3>Today <em>${p.posted.length} posted${p.last_post ? " · last " + ago(p.last_post) : ""}</em></h3>
-        <div class="list">${notes}${posted}${!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : ""}</div></div>
+      <div class="box">${hasWorks ? `<h3><span class="tabs" data-id="${esc(p.id)}"><a data-tab="today" class="${showWorks ? "" : "on"}">Today</a><a data-tab="works" class="${showWorks ? "on" : ""}">What works</a></span>
+            <em>${showWorks ? esc(p.works_note) : p.posted.length + " posted" + (p.last_post ? " · last " + ago(p.last_post) : "")}</em></h3>`
+          : `<h3>Today <em>${p.posted.length} posted${p.last_post ? " · last " + ago(p.last_post) : ""}</em></h3>`}
+        <div class="list">${showWorks ? works : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
     </div>
     <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
   </article>`;

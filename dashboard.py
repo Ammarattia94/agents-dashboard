@@ -419,6 +419,25 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     posted = [{"at": x["at"], "title": x["summary"], "sub": FG_LABEL.get(x['kind'], x['kind']) + (f" · {x['theme']}" if x.get("theme", "").endswith("reel") else f" · {x.get('theme', '')} look"), "url": x.get("permalink", "")}
               for x in state.get("posts", [])]
     real = {(x["kind"], x["at"][:16]) for x in state.get("posts", [])}
+    # likes and comments, read from Instagram every three hours by the project's own "Post stats" job
+    works, works_note = [], ""
+    try:
+        seen = json.loads(repo_file(repo, "state/stats.json", 900))
+        by_at = {x["at"]: x for x in seen["posts"].values()}
+        for x in posted:
+            if x["at"] in by_at:
+                x["sub"] += f" · ♥ {by_at[x['at']]['likes']} · 💬 {by_at[x['at']]['comments']}"
+        kinds: dict[str, list] = {}
+        for x in seen["posts"].values():
+            kinds.setdefault(x["kind"], []).append(x)
+        for kind, rows in kinds.items():
+            likes, comments = sum(r["likes"] for r in rows), sum(r["comments"] for r in rows)
+            works.append({"label": FG_LABEL.get(kind, kind.replace("_", " ").capitalize()), "posts": len(rows), "likes": likes, "comments": comments,
+                          "avg_likes": round(likes / len(rows), 1), "avg_comments": round(comments / len(rows), 1)})
+        works.sort(key=lambda w: (-(w["avg_likes"] + 2 * w["avg_comments"]), w["label"]))
+        works_note = f"last 14 days · read {ts(seen['updated']).astimezone(CAIRO):%H:%M}"
+    except Exception:
+        pass                                    # no numbers yet: the card simply has no "What works" tab
     issues = []
     for key, when in done.items():  # keys finished today without a post = nothing worth posting
         kind = key.split(":")[0]
@@ -524,7 +543,7 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     for u in up:
         u.pop("_kind", None); u.pop("_day", None)
     token = token_facts(repo, now, "Meta shows no end date for this token; 60 days is the safe assumption")
-    return finish(p, now, facts, posted, up, issues, [], stats, token)
+    return {**finish(p, now, facts, posted, up, issues, [], stats, token), "works": works, "works_note": works_note}
 
 
 # ---------------------------------------------------------------- Pitch Pulse
