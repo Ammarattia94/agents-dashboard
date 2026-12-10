@@ -22,6 +22,7 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -49,7 +50,7 @@ PROJECTS = [
     {"id": "pp", "kind": "akhbar", "skin": "pp", "name": "Pitch Pulse", "repo": "akhbar", "accent": "#0a0a0a", "accent2": "#ff3131",
      "about": "Match results, MVPs, today's matches"},
     {"id": "hk", "kind": "hakam", "skin": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#0d3528", "accent2": "#e7b54a",
-     "about": "«من اللاعب؟» reels"},
+     "about": "Guess-the-player reels"},
 ]
 
 # ---------------------------------------------------------------- fetching
@@ -529,18 +530,31 @@ def hakam(p: dict, now: datetime) -> dict:
     repo = p["repo"]
     cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900))
     state = json.loads(repo_file(repo, "state/posted.json"))
-    facts = run_facts(repo, now, watcher=False, what="Reel «من اللاعب؟»")
+    facts = run_facts(repo, now, watcher=False, what="Reel")
     p = {**p, "handle": (cfg.get("brand") or {}).get("handle", "")}
     sch = cfg["schedule"]
     local = now.astimezone(CAIRO)
-    level = {"easy": "سهل", "medium": "متوسط", "hard": "صعب"}
-    posted = [{"at": x["at"], "title": x["name"], "sub": f"من اللاعب؟ · {level.get(x.get('difficulty'), x.get('difficulty', ''))}", "url": x.get("permalink", "")}
+    posted = [{"at": x["at"], "title": x["name"], "sub": f"Reel · {x.get('difficulty', '')}", "url": x.get("permalink", "")}
               for x in state.get("posts", [])]
     skipped = [f for f in state.get("failed", []) if ts(f.get("at")) and ts(f["at"]).astimezone(CAIRO).date() == local.date()]
     issues = [{"at": max(f["at"] for f in skipped), "info": True,
                "text": f"{len(skipped)} player{'s' if len(skipped) > 1 else ''} skipped by the quality checks: " + ", ".join(f["name"] for f in skipped)}] if skipped else []
+    episodes: list[dict] = []  # the reels waiting in queue/, in the order the bot posts them (oldest prepared first)
     try:
-        queue = len([d for d in gh(repo, "contents/queue", max_age=0 if TOKEN else 600) if d["type"] == "dir"])
+        ids = [d["name"] for d in gh(repo, "contents/queue", max_age=0 if TOKEN else 600) if d["type"] == "dir"]
+        done = {int(x["tm_id"]) for x in state.get("posts", [])} | {int(x) for x in state.get("done_before", [])}
+
+        def read(i: str) -> dict | None:
+            try:
+                return json.loads(fetch(f"https://raw.githubusercontent.com/{OWNER}/{repo}/main/queue/{i}/episode.json", max_age=86400, raw=True))
+            except Exception:
+                return None
+
+        with ThreadPoolExecutor(8) as pool:
+            eps = list(pool.map(read, ids))
+        episodes = sorted((e for e in eps if e and int(e["tm_id"]) not in done and e.get("caption") and e.get("name_ar")),
+                          key=lambda e: e.get("prepared_at", ""))
+        queue = len(episodes) if all(eps) else len(ids)
     except Exception:
         queue = None
     step = timedelta(hours=float(sch["interval_hours"]))
@@ -557,10 +571,12 @@ def hakam(p: dict, now: datetime) -> dict:
     last = max((ts(x["at"]) for x in state.get("posts", [])), default=None)
     t = clamp(max(last + step, now - timedelta(hours=2)) if last else now)
     up = []
-    for i in range(4):
+    for i in range(6):
         if queue is not None and i >= queue:
             break
-        up.append({"at": iso(t), "label": "«من اللاعب؟» reel", "note": f"every {sch['interval_hours']} hours", "state": "due" if t <= now else "soon"})
+        ep = episodes[i] if i < len(episodes) else {}
+        up.append({"at": iso(t), "label": ep.get("name_en") or "Reel", "state": "due" if t <= now else "soon",
+                   "note": " · ".join(x for x in (ep.get("club_en"), ep.get("difficulty")) if x) or f"every {sch['interval_hours']} hours"})
         t = clamp(t + step)
     per_day = 3
     stats, warnings = [], []
