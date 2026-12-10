@@ -39,7 +39,7 @@ PROJECTS = [
     {"id": "fg", "name": "Fantasy Guru", "repo": "fantasyguru", "accent": "#ffc21a", "accent2": "#ff3b4e",
      "about": "FPL: prices, injuries, captains, round-ups"},
     {"id": "pp", "name": "Pitch Pulse", "repo": "akhbar", "accent": "#00e08a", "accent2": "#3fd8ff",
-     "about": "Match results, MVPs, daily FPL"},
+     "about": "Match results, MVPs, today's matches"},
     {"id": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#ff8a3d", "accent2": "#ffd9a0",
      "about": "«من اللاعب؟» reels"},
 ]
@@ -400,7 +400,7 @@ def pitch_pulse(p: dict, now: datetime) -> dict:
             up.append({"at": iso(t), "label": "Today's matches", "note": "only on a match day", "state": "maybe" if t > now else "due" if now - t < timedelta(hours=3) else "maybe"})
         h, m = cfg["fpl"]["post_after_utc"].split(":")
         t = datetime(day.year, day.month, day.day, int(h), int(m), tzinfo=UTC)
-        if str(day) not in fpl_done and t < now + timedelta(hours=40):
+        if cfg["fpl"].get("enabled", True) and str(day) not in fpl_done and t < now + timedelta(hours=40):
             up.append({"at": iso(t), "label": "FPL buy & sell", "note": "daily", "state": "due" if t <= now else "soon"})
     live = 0
     for day in (now.astimezone(UTC).date(), now.astimezone(UTC).date() + timedelta(days=1)):
