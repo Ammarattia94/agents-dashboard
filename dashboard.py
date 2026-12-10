@@ -253,13 +253,13 @@ def token_facts(repo: str, now: datetime, never_note: str = "") -> dict | None:
     elif check["ok"] is False:
         status = "the last token check FAILED"
     elif check["kind"] == "fb":
-        status = "works · Facebook-login token, Meta reports no expiry date"
+        status = "Facebook-login token: no 60-day renewal needed. Checked every week; Telegram alerts if it stops"
     elif check["ok"]:
         status = "works" + (", renews itself every week" if auto else "")
     else:
         status = "not checked yet"
     return {"saved": iso(saved), "expires": iso(expires), "days_left": (expires - now).days, "auto": auto, "kind": check["kind"],
-            "no_expiry": check["kind"] == "fb" and bool(check["ok"]),
+            "no_expiry": check["kind"] == "fb" and bool(check["ok"]), "checked": check["ran"],
             "check_failed": check["ok"] is False, "status": status, "telegram": "TELEGRAM_BOT_TOKEN" in secrets, "note": never_note}
 
 

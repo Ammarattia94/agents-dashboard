@@ -248,7 +248,7 @@ function token(p) {
   if (!t) return `<div class="tok"><div class="l"><span>Instagram token: sign in to GitHub on this PC to see its dates</span></div><div class="m"></div></div>`;
   if (t.missing) return `<div class="tok"><div class="l"><span>Instagram token</span><b>not saved</b></div><div class="m"></div></div>`;
   const d = Math.max(0, t.days_left), until = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(t.expires));
-  if (t.no_expiry) return `<div class="tok" title="${esc(t.note || "")}"><div class="l"><b>Token: works · no expiry date</b><span>${esc(t.status)}</span></div><div class="m"><i style="width:100%"></i></div></div>`;
+  if (t.no_expiry) return `<div class="tok" title="${esc(t.note || "")}"><div class="l"><b>Token: works · checked ${t.checked ? ago(t.checked) : "today"}</b><span>${esc(t.status)}</span></div><div class="m"><i style="width:100%"></i></div></div>`;
   const auto = t.auto ? "auto-renew on" : `<u onclick="act('auto','${p.id}')">turn on auto-renew</u>`;
   return `<div class="tok" title="${esc("Token " + t.status + ". " + (t.note || ""))}"><div class="l"><b>Token: ${d} days left · until ${until}</b><span>${esc(t.status)} · ${auto}</span></div>
           <div class="m"><i style="width:${Math.min(100, d / 60 * 100)}%"></i></div></div>`;
