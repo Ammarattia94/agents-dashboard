@@ -399,7 +399,13 @@ def finish(p: dict, now: datetime, facts: dict, posted: list, upcoming: list, is
 
 FG_LABEL = {"price_changes": "Price changes", "price_watch": "Price watch", "injuries": "Injury news", "roundup": "Match round-up",
             "fixtures": "Gameweek fixtures", "buy_sell": "Buy / sell", "captain": "Captain picks", "team_of_week": "Team of the week",
-            "review": "Gameweek review", "due_a_haul": "Due a haul", "suspension": "Suspension watch"}
+            "review": "Gameweek review", "due_a_haul": "Due a haul", "suspension": "Suspension watch",
+            "press": "Press room", "hot": "On fire", "differential": "Differentials", "budget": "Budget heroes", "bonus_magnets": "Bonus magnets",
+            "set_pieces": "Penalty takers", "gk_picks": "Goalkeeper picks", "def_picks": "Defender picks", "mid_picks": "Midfielder picks",
+            "fwd_picks": "Forward picks", "flops": "Flops of the week", "club_points": "Points by club", "price_week": "Price moves this gameweek",
+            "fixture_runs": "Fixture runs", "clean_sheets": "Clean sheet watch", "dgw_alert": "Double / blank alert", "deadline": "Deadline reminder",
+            "versus": "A vs B", "template_xi": "Template XI", "scout_xi": "Scout XI", "history": "Old enemies", "player_of_day": "Player of the day",
+            "stat_of_day": "Stat of the day"}
 
 
 def fantasy_guru(p: dict, now: datetime) -> dict:
@@ -421,19 +427,26 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
 
     up: list[dict] = []
 
-    def add(kind: str, key: str, when: datetime | None, note: str = "", maybe: bool = False):
+    def add(kind: str, key: str, when: datetime | None, note: str = "", maybe: bool = False, queue: bool = False):
         if key in done:
             return
         if when and when > now + timedelta(hours=40):
             return
         state_ = "maybe" if maybe else ("due" if when and when <= now else "soon")
-        up.append({"at": iso(when), "label": FG_LABEL[kind], "note": note, "state": state_})
+        if queue and when and when <= now:      # these wait their turn: posts are spaced out, so "due" would be a false alarm
+            state_, note = "queued", (note + " · " if note else "") + "waiting its turn"
+        up.append({"at": iso(when), "label": FG_LABEL.get(kind, kind.replace("_", " ").capitalize()), "note": note, "state": state_})
 
     for day in (local.date(), local.date() + timedelta(days=1)):
         add("price_changes", f"price_changes:{day}", at_local(day, sch["price_changes"]))
         add("injuries", f"injuries:{day}", at_local(day, sch["injuries"]), "only if FPL flags someone new", maybe=True)
         add("buy_sell", f"buy_sell:{day}", at_local(day, sch["buy_sell"]))
         add("price_watch", f"price_watch:{day}", at_local(day, sch["price_watch"]))
+        for kind, at in (sch.get("daily") or {}).items():
+            add(kind, f"{kind}:{day}", at_local(day, at), "only when there is fresh team news" if kind == "press" else "", maybe=kind == "press", queue=True)
+        for kind, spec in (sch.get("weekly") or {}).items():
+            if day.strftime("%a") == spec.split()[0]:
+                add(kind, f"{kind}:{day}", at_local(day, spec.split()[1]), "weekly", queue=True)
     stats = []
     try:
         boot = fetch("https://fantasy.premierleague.com/api/bootstrap-static/", max_age=1500)
@@ -448,6 +461,9 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
                 start = (dl - timedelta(hours=float(sch[hours]))).astimezone(CAIRO)
                 gate = at_local(start.date(), sch[after])
                 add(kind, f"{kind}:{gw}", max(start, gate) if start.time() < gate.time() else start, f"GW{gw}")
+            for kind, hours in (sch.get("before_deadline") or {}).items():
+                add(kind, f"{kind}:{gw}", dl - timedelta(hours=float(hours)), f"GW{gw}" + (", only if one is coming" if kind == "dgw_alert" else ""),
+                    maybe=kind in ("dgw_alert", "history"), queue=True)
             slots: dict[str, int] = {}
             for f in fetch(f"https://fantasy.premierleague.com/api/fixtures/?event={gw}", max_age=1500):
                 if f.get("kickoff_time"):
@@ -462,8 +478,18 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
                     add(kind, f"{kind}:{last['id']}", at_local(local.date(), sch[kind]), f"GW{last['id']}")
                 else:
                     add(kind, f"{kind}:{last['id']}", None, f"GW{last['id']}, after FPL confirms the scores", maybe=True)
+            if last.get("data_checked"):
+                for kind, at in (sch.get("after_gameweek") or {}).items():
+                    add(kind, f"{kind}:{last['id']}", at_local(local.date(), at), f"GW{last['id']}", queue=True)
     except Exception as exc:
         facts["warnings"].append({"level": "warn", "text": f"Could not read FPL fixtures for the schedule ({type(exc).__name__})"})
+    # a queue that has not moved for three hours in the daytime is a real delay
+    waiting = [u for u in up if u["state"] == "queued"]
+    newest = max((x["at"] for x in posted), default=None)
+    quiet = sch.get("quiet_hours") or ["00:00", "00:00"]
+    asleep = (lambda t, a, b: a <= t < b if a <= b else (t >= a or t < b))(local.strftime("%H:%M"), quiet[0], quiet[1])
+    if waiting and not asleep and (not newest or now - ts(newest) > timedelta(hours=3)):
+        waiting[0]["state"] = "due"
     token = token_facts(repo, now, "Meta shows no end date for this token; 60 days is the safe assumption")
     return finish(p, now, facts, posted, up, issues, [], stats, token)
 
