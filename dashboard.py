@@ -304,9 +304,9 @@ def save_secret(repo: str, name: str, value: str) -> None:
     urllib.request.urlopen(req, timeout=20).close()
 
 
-def start_workflow(repo: str, workflow: str) -> None:
+def start_workflow(repo: str, workflow: str, inputs: dict | None = None) -> None:
     req = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/actions/workflows/{workflow}/dispatches",
-                                 data=json.dumps({"ref": "main"}).encode(), method="POST",
+                                 data=json.dumps({"ref": "main", **({"inputs": inputs} if inputs else {})}).encode(), method="POST",
                                  headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json", "User-Agent": "agents-dashboard"})
     urllib.request.urlopen(req, timeout=20).close()
 
@@ -314,6 +314,27 @@ def start_workflow(repo: str, workflow: str) -> None:
 def start_token_check(repo: str) -> None:
     start_workflow(repo, "token.yml")
     _cache.pop(f"https://api.github.com/repos/{OWNER}/{repo}/actions/workflows/token.yml/runs?per_page=5", None)
+
+
+# "Wake up": what each page's own watcher would start. The posting run only posts what its schedule says is due.
+WAKE_POST = {"fg": {"kind": "auto", "dry_run": "false"},
+             "pp": {"slot": "auto", "dry_run": "false", "force": "false"},
+             "hk": {"dry_run": "false", "force": "false", "player": "", "attempt": "1"}}
+
+
+def wake(pid: str, repo: str) -> dict:
+    """Start the page's watcher (it then queues its own replacement) and one check-and-post run right now."""
+    runs = lambda wf: gh(repo, f"actions/workflows/{wf}/runs?per_page=10", max_age=0).get("workflow_runs", [])  # noqa: E731
+    watching = any(r["status"] == "in_progress" for r in runs("watch.yml"))
+    queued = any(r["status"] in ("queued", "pending", "waiting") for r in runs("watch.yml"))
+    if not (watching and queued):
+        start_workflow(repo, "watch.yml")
+    posting = any(r["status"] != "completed" for r in runs("post.yml"))
+    if not posting:
+        start_workflow(repo, "post.yml", WAKE_POST[pid])
+    parts = ["the watcher was already on duty" if watching and queued else "the watcher is starting",
+             "a post is already being made" if posting else "it is checking now and will post whatever is due"]
+    return {"ok": True, "text": f"Woken up: {parts[0]}, and {parts[1]}. Nothing that isn't due gets posted."}
 
 
 def action(do: str, pid: str) -> dict:
@@ -327,6 +348,8 @@ def action(do: str, pid: str) -> dict:
             _cache.pop(f"https://api.github.com/repos/{OWNER}/{repo}/actions/secrets", None)
             start_token_check(repo)
             return {"ok": True, "text": "Auto-renew is on. A token check is running now; the card updates in about a minute."}
+        if do == "wake":
+            return wake(pid, repo)
         if do == "renew":
             start_token_check(repo)
             return {"ok": True, "text": "Token check started. The card updates in about a minute."}

@@ -247,7 +247,14 @@ function timeline(p) {
 }
 
 const VIEW = {};      // which tab each card's lower box shows: "today" (default) or "works"
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
+  const w = e.target.closest("button[data-wake]");
+  if (w) {
+    w.disabled = true; w.textContent = "Waking…";
+    try { const r = await (await fetch(`/api/v2/action?do=wake&id=${encodeURIComponent(w.dataset.wake)}`)).json(); alert(r.text); }
+    catch (err) { alert("The dashboard program is not answering. Close this window and open it again."); }
+    load(true); return;
+  }
   const a = e.target.closest(".tabs a");
   if (!a) return;
   VIEW[a.parentElement.dataset.id] = a.dataset.tab;
@@ -292,7 +299,8 @@ function card(p) {
           : `<h3>Today <em>${p.posted.length} posted${p.last_post ? " · last " + ago(p.last_post) : ""}</em></h3>`}
         <div class="list">${showWorks ? works : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
     </div>
-    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
+    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}${ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
+              : `<button data-wake="${esc(p.id)}" title="Starts this page's watcher and posts whatever is due now">Wake up</button>`}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
   </article>`;
 }
 
