@@ -5,3 +5,5 @@ site/
 __pycache__/
 shot*.png
 server.log
+TASKS.md
+tasks_board.html

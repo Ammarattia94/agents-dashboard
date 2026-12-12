@@ -59,7 +59,7 @@ PROJECTS = [
      "about": "Match results, MVPs, today's matches"},
     {"id": "hk", "kind": "hakam", "skin": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#0d3528", "accent2": "#e7b54a",
      "about": "Guess-the-player reels"},
-    {"id": "ta", "kind": "toon", "skin": "plain", "name": "Toon Ammar", "repo": "toonammar", "handle": "@toonammar",
+    {"id": "ta", "kind": "toon", "skin": "ta", "name": "Toon Ammar", "repo": "toonammar", "handle": "@toonammar",
      "accent": "#e4572e", "accent2": "#ffd23f", "about": "One cartoon football legend a day (Instagram + YouTube)",
      # shown while the publisher repo does not exist yet; (done, text). Update as steps get done.
      "films_ready": 1,
