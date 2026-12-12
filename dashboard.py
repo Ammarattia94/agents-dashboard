@@ -487,8 +487,11 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     # The bot skips buying advice while a gameweek is being played (schedule.hold_while_live): from the deadline until
     # the gameweek's last match is over (taken as its last kick-off + 2 hours). Those posts are not listed then either.
     held, live = set(sch.get("hold_while_live") or []), []
+    early, next_dl = sch.get("deadline_day_early") or {}, None   # on deadline day these daily posts go out N hours before it
     try:
         for e in fetch("https://fantasy.premierleague.com/api/bootstrap-static/", max_age=1500)["events"]:
+            if e.get("is_next"):
+                next_dl = ts(e["deadline_time"])
             if e.get("is_current") or e.get("is_next"):
                 kos = [ts(x["kickoff_time"]) for x in fetch(f"https://fantasy.premierleague.com/api/fixtures/?event={e['id']}", max_age=1500)
                        if x.get("kickoff_time") and not (x.get("finished") or x.get("finished_provisional"))]
@@ -515,7 +518,10 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
             if sch.get(kind):
                 add(kind, f"{kind}:{day}", at_local(day, sch[kind]))
         for kind, at in (sch.get("daily") or {}).items():
-            add(kind, f"{kind}:{day}", at_local(day, at), "only when there is fresh team news" if kind == "press" else "", maybe=kind == "press", queue=True)
+            t = at_local(day, at)
+            if kind in early and next_dl and next_dl.astimezone(CAIRO).date() == day:
+                t = min(t, next_dl - timedelta(hours=float(early[kind])))
+            add(kind, f"{kind}:{day}", t, "only when there is fresh team news" if kind == "press" else "", maybe=kind == "press", queue=True)
         for kind, spec in (sch.get("weekly") or {}).items():
             if day.strftime("%a") == spec.split()[0]:
                 add(kind, f"{kind}:{day}", at_local(day, spec.split()[1]), "weekly", queue=True)

@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 8
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,7 +40,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub's Pages service sometimes cannot find the artifact just uploaded ("Fetching artifact metadata failed":
+      # 8 of 77 runs, 10-12 Dec 2026). One more try after a short wait gets through.
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # GitHub switches off schedules in repos with no commits for 60 days; one small commit a week keeps this alive.
       - name: Weekly heartbeat
