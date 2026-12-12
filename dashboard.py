@@ -148,9 +148,12 @@ def at_local(day, hhmm: str) -> datetime:
 
 def run_facts(repo: str, now: datetime, watcher: bool, labels: dict | None = None, what: str = "Post") -> dict:
     """Today's workflow runs: failures (which post, and why), what is running, whether the watcher is alive."""
-    runs = gh(repo, "actions/runs?per_page=60")["workflow_runs"]
+    # Only the posting workflow's runs of today and yesterday: the list of all runs is ~750 KB and this PC's line to GitHub
+    # often cuts such a download off half way, which left a card empty (12 Dec 2026).
     today = now.astimezone(CAIRO).date()
-    post = [r for r in runs if r["path"].endswith("post.yml")]
+    post = gh(repo, f"actions/workflows/post.yml/runs?per_page=60&created=%3E%3D{today - timedelta(days=1)}")["workflow_runs"]
+    if not any(r["status"] == "completed" for r in post):  # nothing finished for two days: the last one that did
+        post += gh(repo, "actions/workflows/post.yml/runs?per_page=1&status=completed")["workflow_runs"]
     mine = [r for r in post if ts(r["created_at"]).astimezone(CAIRO).date() == today]
     done = [r for r in post if r["status"] == "completed"]
     failed = []
@@ -169,7 +172,7 @@ def run_facts(repo: str, now: datetime, watcher: bool, labels: dict | None = Non
            "last_failed": bool(done and done[0]["conclusion"] == "failure"),
            "last_run": done[0]["created_at"] if done else None, "warnings": []}
     if watcher:
-        w = [r for r in runs if r["path"].endswith("watch.yml")]
+        w = gh(repo, "actions/workflows/watch.yml/runs?per_page=3")["workflow_runs"]
         alive = any(r["status"] != "completed" for r in w)
         recent = w and (now - ts(w[0]["updated_at"])) < timedelta(minutes=75)
         if not alive and not recent:
@@ -750,9 +753,11 @@ def collect() -> None:
         except Exception as exc:
             results[p["id"]] = exc
 
-    threads = [threading.Thread(target=one, args=(p,), daemon=True) for p in PROJECTS]
-    [t.start() for t in threads]
-    [t.join(90) for t in threads]
+    for attempt in (1, 2):  # a card that failed gets one more try at once: this PC's line to GitHub drops often
+        todo = [p for p in PROJECTS if not isinstance(results.get(p["id"]), dict)]
+        threads = [threading.Thread(target=one, args=(p,), daemon=True) for p in todo]
+        [t.start() for t in threads]
+        [t.join(90) for t in threads]
     for p in PROJECTS:
         exc = results.get(p["id"], TimeoutError("took too long"))
         if isinstance(exc, dict):
@@ -775,7 +780,8 @@ def loop() -> None:
     TOKEN = github_token()
     while True:
         collect()
-        force.wait(60 if TOKEN else 600)
+        stale = any(p["health"]["text"] == "No fresh data" for p in snapshot["projects"])
+        force.wait(15 if stale else 60 if TOKEN else 600)  # a card without fresh data is tried again soon
         force.clear()
         if time.time() - last_seen > 150:  # the window was closed
             os._exit(0)
