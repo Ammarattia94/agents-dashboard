@@ -838,12 +838,30 @@ def toon(p: dict, now: datetime) -> dict:
     except Exception:
         pass
     warn = [{"level": "warn", "text": "To do: " + t} for t in left]
+    # the PC studio (Toon Stories folder; anime-football/toon/autopilot.py writes state/studio.json)
+    try:
+        st = json.loads(repo_file(repo, "state/studio.json", 300))
+    except Exception:
+        st = {}
+    wait_ok, making = len(st.get("waiting_ok", [])), len(st.get("approved", []))
+    for pr in st.get("problems", []):
+        warn.append({"level": "warn", "text": f"Story {pr['slug']} could not be made yet (the PC tries again)"})
+    if ready_n + making < 7 and wait_ok:
+        warn.append({"level": "warn", "text": f"{wait_ok} stories wait for your OK: move them to '2 - Approved' in the Toon Stories folder"})
+    elif ready_n + making < 7:
+        warn.append({"level": "warn", "text": f"Only {ready_n + making} days of films left: time to write the next stories"})
+    if st.get("updated") and (now - datetime.fromisoformat(st["updated"])).days >= 3:
+        warn.append({"level": "warn", "text": "The PC has not made films for 3+ days (is it on?)"})
     if last_failed:
         warn.insert(0, {"level": "bad", "text": f"The last daily run failed ({len(failed)} failed today); the watcher tries again every 30 min"})
     facts = {"warnings": warn, "failed": failed, "last_failed": last_failed, "running": running}
     card = finish({**p}, now, facts, posted, upcoming, [], [], [{"label": "Films posted", "value": str(len(posts))},
                                                                   {"label": "Films ready", "value": str(ready_n),
-                                                                   "bad": ready_n == 0 and bool(upcoming)}], None)
+                                                                   "bad": ready_n == 0},
+                                                                  {"label": "Being made", "value": str(making)},
+                                                                  {"label": "Waiting your OK", "value": str(wait_ok)}], None)
+    first = ("Films ready", "Waiting your OK", "Being made", "Failed runs")   # the card shows 4
+    card["stats"] = sorted(card["stats"], key=lambda x: first.index(x["label"]) if x["label"] in first else 9)
     if last_failed:
         card["health"] = {"level": "bad", "text": "Daily post failed"}
     elif left:
