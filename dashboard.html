@@ -195,7 +195,7 @@
 <body>
 <div class="page">
   <header>
-    <h1>Agents Control Room<small id="sub">Instagram agents · live from GitHub</small></h1>
+    <h1>Agents Control Room<small id="sub">Agents · live from GitHub</small></h1>
     <div class="clock"><b class="num" id="clock">--:--:--</b><span id="date">Cairo</span></div>
     <button id="refresh">Refresh</button>
   </header>
@@ -323,7 +323,7 @@ function card(p) {
         <div class="list">${view === "works" ? works : view === "growth" ? growthView(p.growth)
           : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
     </div>
-    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}${!p.github ? "" : ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
+    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">${esc(p.link_label || "Instagram")}</a>` : ""}${!p.github ? "" : ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
               : `<button data-wake="${esc(p.id)}" title="Starts this page's watcher and posts whatever is due now">Wake up</button>`}${p.github ? `<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a>` : ""}</div>
   </article>`;
 }
@@ -339,11 +339,11 @@ function render() {
     <div class="tile" style="--c:#ffd400"><div class="k">Next post</div><div class="v" ${nexts[0] ? `data-at="${nexts[0].at}"` : ""}>${nexts[0] ? countdown(nexts[0].at) : "—"}</div><div class="s" dir="auto">${nexts[0] ? esc(nexts[0].who + " · " + nexts[0].label + " · " + hm(nexts[0].at)) : "nothing scheduled"}</div></div>
     <div class="tile" style="--c:${bad ? "#ff5b6b" : ok === P.length ? "#3ddc84" : "#ffb92e"}"><div class="k">Agents healthy</div><div class="v">${ok} of ${P.length}</div><div class="s" dir="auto">${esc(P.filter(p => p.health.level !== "ok").map(p => p.name + ": " + p.health.text).join(" · ") || "all of them are running normally")}</div></div>`;
   const grid = document.getElementById("grid");
-  grid.style.setProperty("--n", Math.min(P.length, innerWidth >= 2300 ? 4 : 3));
+  grid.style.setProperty("--n", Math.min(P.length, innerWidth >= 2300 ? 5 : innerWidth >= 1500 ? 4 : 3));
   const keep = [...grid.querySelectorAll(".list")].map(l => l.scrollTop), top = grid.scrollTop;   // do not jump back to the top on every refresh
   grid.innerHTML = P.map(card).join("");
   grid.querySelectorAll(".list").forEach((l, i) => l.scrollTop = keep[i] || 0); grid.scrollTop = top;
-  document.getElementById("sub").textContent = `${P.length} Instagram agents · updated ${ago(data.updated)}${ONLINE ? " · refreshes about every 10 minutes" : data.signed_in ? "" : " · not signed in to GitHub, refreshing every 10 min"}`;
+  document.getElementById("sub").textContent = `${P.length} agents · updated ${ago(data.updated)}${ONLINE ? " · refreshes about every 10 minutes" : data.signed_in ? "" : " · not signed in to GitHub, refreshing every 10 min"}`;
 }
 
 async function load(force) {

@@ -64,12 +64,14 @@ PROJECTS = [
      # shown while the publisher repo does not exist yet; (done, text). Update as steps get done.
      "films_ready": 1,
      "setup": [(True, "Channel art, logo, the Toon Ammar intro and outro are ready"),
-               (True, "Film 1 ready: Garrincha (clean sound, cartoon lettering)"),
-               (True, "Instagram @toonammar made; its posting token is saved on the PC"),
-               (False, "Instagram account ID: needs the 'Instagram login' token (IGAA...), one step for Ammar"),
+               (True, "Film 1 (Garrincha) fact-checked and posted"),
+               (True, "Instagram @toonammar connected (token + account ID on the PC)"),
+               (True, "Repo 'toonammar': post history, covers, films; YouTube upload through the channel login"),
                (False, "YouTube: one new sign-in so films go to the Toon Ammar playlist"),
                (False, "Story engine + fact-check gate + 14-day buffer of films (Claude)"),
-               (False, "Publisher repo 'toonammar' with the daily post job (Claude)")]},
+               (False, "Daily post job (1 film a day, no hands)")]},
+    {"id": "yt", "kind": "youtube", "skin": "plain", "name": "YouTube · حكاوي عمار", "repo": "7akamelahawy",
+     "accent": "#ff0033", "accent2": "#282828", "about": "One channel: hakam Shorts + Toon Ammar films, each in its playlist"},
 ]
 
 # ---------------------------------------------------------------- fetching
@@ -749,24 +751,110 @@ def hakam(p: dict, now: datetime) -> dict:
 # ---------------------------------------------------------------- server
 
 def toon(p: dict, now: datetime) -> dict:
-    """Toon Ammar. Until its publisher repo exists, a setup checklist (PROJECTS "setup") instead of a dead
-    card; after that it is read like any other page."""
+    """Toon Ammar: its posts from the toonammar repo (state/posted.json), plus the setup steps still open
+    (PROJECTS "setup") until the daily job runs on its own."""
+    repo = p["repo"]
+    steps = p.get("setup", [])
+    left = [text for done, text in steps if not done]
     try:
-        gh(p["repo"], "", 900)
+        posts = json.loads(repo_file(repo, "state/posted.json", 300)).get("posts", [])
     except urllib.error.HTTPError as exc:
         if exc.code != 404:
             raise
-        steps = p.get("setup", [])
-        left = sum(1 for done, _ in steps if not done)
-        return {**p, "ig": f"https://www.instagram.com/{p['handle'].lstrip('@')}/", "github": "",
-                "health": {"level": "warn", "text": f"Setting up: {left} steps left, not posting yet"},
-                "stats": [{"label": "Films ready", "value": str(p.get("films_ready", 0))},
-                          {"label": "Daily goal", "value": "1 film"},
-                          {"label": "Setup", "value": f"{len(steps) - left} of {len(steps)}"}],
-                "last_post": None, "next": None, "posted": [], "yesterday": 0, "upcoming": [], "issues": [], "token": None,
-                "warnings": [{"level": "info" if done else "warn", "text": ("Done: " if done else "To do: ") + text}
-                             for done, text in steps]}
-    return generic(p, now)
+        posts = []
+    posted = [{"at": x["at"], "title": x.get("title") or x.get("id", "Film"), "sub": "film", "url": x.get("permalink", "")}
+              for x in posts if x.get("at")]
+    facts = {"warnings": [{"level": "warn", "text": "To do: " + t} for t in left], "failed": [], "last_failed": False,
+             "running": False}
+    card = finish({**p}, now, facts, posted, [], [], [], [{"label": "Films posted", "value": str(len(posts))},
+                                                            {"label": "Daily goal", "value": "1 film"}], None)
+    if left:
+        card["health"] = {"level": "warn", "text": f"Setting up: {len(left)} steps left"}
+    return card
+
+
+YT_CHANNEL = "UCXu26K2glngpy6YsAj8m18g"   # حكاوي عمار | Ammar's Tales (hakam Shorts + Toon Ammar films)
+
+
+def youtube_channel(now: datetime) -> dict:
+    """The channel at a glance, from YouTube's public feed (no key): latest videos with their views. Subscribers come
+    from 7akamelahawy state/youtube.json once its stats job may read the channel (the new 'youtube' sign-in)."""
+    import xml.etree.ElementTree as ET
+    ns = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/"}
+    root = ET.fromstring(fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={YT_CHANNEL}", None, 600, raw=True))
+    vids = []
+    for e in root.findall("a:entry", ns):
+        st = e.find("m:group/m:community/m:statistics", ns)
+        link = e.find("a:link", ns)
+        vids.append({"title": e.findtext("a:title", "", ns), "at": e.findtext("a:published", "", ns),
+                     "url": link.get("href") if link is not None else "", "views": int(st.get("views", 0)) if st is not None else 0})
+    today = now.astimezone(CAIRO).date()
+    subs = None
+    try:
+        subs = json.loads(repo_file("7akamelahawy", "state/youtube.json", 900)).get("subscribers")
+    except Exception:
+        pass
+    best = max(vids, key=lambda v: v["views"], default=None)
+    return {"name": root.findtext("a:title", "", ns), "url": f"https://www.youtube.com/channel/{YT_CHANNEL}",
+            "subscribers": subs, "today": sum(1 for v in vids if ts(v["at"]) and ts(v["at"]).astimezone(CAIRO).date() == today),
+            "views": sum(v["views"] for v in vids), "recent": len(vids), "last": vids[0]["at"] if vids else None,
+            "best": best, "videos": vids}
+
+
+def youtube_card(p: dict, now: datetime) -> dict:
+    """The channel: subscribers, views and playlists (7akamelahawy state/youtube.json, from its stats job), today's
+    uploads (public feed), and whether each page's posts of today reached YouTube."""
+    feed = youtube_channel(now)
+    try:
+        ch = json.loads(repo_file("7akamelahawy", "state/youtube.json", 600))
+    except Exception:
+        ch = {}
+    today = now.astimezone(CAIRO).date()
+    is_today = lambda at: bool(ts(at)) and ts(at).astimezone(CAIRO).date() == today
+    notes = []
+    # did today's posts reach YouTube?
+    for name, repo in (("حكم القهاوي", "7akamelahawy"), ("Toon Ammar", "toonammar")):
+        try:
+            posts = [x for x in json.loads(repo_file(repo, "state/posted.json", 300)).get("posts", []) if is_today(x.get("at"))]
+        except Exception:
+            continue
+        on = sum(1 for x in posts if x.get("youtube"))
+        if not posts:
+            notes.append({"level": "info", "text": f"{name}: nothing posted yet today"})
+        elif on == len(posts):
+            notes.append({"level": "info", "text": f"{name}: today's post is on YouTube" if on == 1 else
+                          f"{name}: all {len(posts)} of today's posts are on YouTube"})
+        else:
+            miss = [x.get("title") or x.get("name") or x.get("id", "") for x in posts if not x.get("youtube")]
+            notes.append({"level": "warn", "text": f"{name}: {on} of {len(posts)} on YouTube; not yet: " + ", ".join(miss)[:160]})
+    # playlists
+    pls = {x["title"]: x["videos"] for x in ch.get("playlists", [])}
+    for want in ("حكم القهاوي", "Toon Ammar"):
+        if want in pls:
+            notes.append({"level": "info", "text": f"Playlist {want}: {pls[want]} videos"})
+        elif ch.get("error") or not ch:
+            notes.append({"level": "warn", "text": f"Playlist {want}: waits for the new YouTube sign-in"})
+        else:
+            notes.append({"level": "warn", "text": f"Playlist {want}: not made yet (made at the next upload)"})
+    if ch.get("error"):
+        notes.append({"level": "warn", "text": "Subscribers and channel views: " + ch["error"]})
+    n = lambda x: f"{x:,}" if isinstance(x, int) else "—"
+    stats = [{"label": "Subscribers", "value": n(ch.get("subscribers"))},
+             {"label": "Channel views", "value": n(ch.get("views")) if ch.get("views") is not None else f"{feed['views']:,}*",
+              "hint": "" if ch.get("views") is not None else "* the last videos only, until the sign-in"},
+             {"label": "Uploaded today", "value": str(feed["today"])}]
+    facts = {"warnings": notes, "failed": [], "last_failed": False, "running": False}
+    card = finish({**p, "handle": ""}, now, facts, [], [], [], [], stats, None)
+    # today's uploads, newest first, with their views
+    card["posted"] = [{"at": v["at"], "title": v["title"], "sub": f"{v['views']:,} views", "url": v["url"]}
+                      for v in feed.get("videos", []) if is_today(v["at"])]
+    card["stats"] = [s for s in card["stats"] if s["label"] not in ("Posted today", "Failed runs")]
+    card.update(ig=feed["url"], github="", link_label="YouTube")
+    bad_post = any(w["level"] == "warn" and "on YouTube; not yet" in w["text"] for w in notes)
+    card["health"] = ({"level": "warn", "text": "A post did not reach YouTube"} if bad_post else
+                      {"level": "warn", "text": "Waiting for the YouTube sign-in"} if ch.get("error") or not ch else
+                      {"level": "ok", "text": "All good"})
+    return card
 
 
 def generic(p: dict, now: datetime) -> dict:
@@ -865,7 +953,8 @@ def add_numbers(card: dict, p: dict) -> None:
                                  "hint": f"{g['d7']:+,} in 7 days" if g["d7"] is not None else ""})
 
 
-COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "toon": toon, "generic": generic}
+COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "toon": toon, "youtube": youtube_card,
+           "generic": generic}
 snapshot: dict = {"projects": [], "updated": None, "loading": True}
 lock, last_seen, force = threading.Lock(), time.time(), threading.Event()
 
@@ -881,7 +970,8 @@ def collect() -> None:
             results[p["id"]] = exc
             return
         try:
-            add_numbers(card, p)
+            if p.get("kind") != "youtube":
+                add_numbers(card, p)
         except Exception:
             pass                                # the numbers are extra: the card stands without them
         results[p["id"]] = card
@@ -906,6 +996,7 @@ def collect() -> None:
     start = datetime(local.year, local.month, local.day, tzinfo=CAIRO)
     with lock:
         snapshot.update(projects=out, updated=iso(now), loading=False, day_start=iso(start), signed_in=bool(TOKEN), build=BUILD)
+
 
 
 def loop() -> None:
