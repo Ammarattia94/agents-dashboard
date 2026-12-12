@@ -560,6 +560,17 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
                 k = ts(ko)
                 add("roundup", f"roundup:{ko}", k + timedelta(hours=2, minutes=5),
                     f"{n} match{'es' if n > 1 else ''}, kick-off {k.astimezone(CAIRO):%H:%M}")
+        cur = next((e for e in events if e.get("is_current")), None)
+        if cur and not cur.get("finished") and (not nxt or cur["id"] != nxt["id"]):
+            # the gameweek being played now: a round-up after each kick-off slot (the bot posts them as matches end)
+            cslots: dict[str, int] = {}
+            for f in fetch(f"https://fantasy.premierleague.com/api/fixtures/?event={cur['id']}", max_age=1500):
+                if f.get("kickoff_time") and not f.get("finished"):
+                    cslots[f["kickoff_time"]] = cslots.get(f["kickoff_time"], 0) + 1
+            for ko, n in cslots.items():
+                k = ts(ko)
+                add("roundup", f"roundup:{ko}", k + timedelta(hours=2, minutes=5),
+                    f"GW{cur['id']} · {n} match{'es' if n > 1 else ''}, kick-off {k.astimezone(CAIRO):%H:%M}")
         if last and ts(last["deadline_time"]) >= now - timedelta(days=10) and (not nxt or nxt["id"] == last["id"] + 1):
             for kind in ("review", "team_of_week", "due_a_haul"):
                 if last.get("data_checked"):
@@ -674,6 +685,9 @@ def pitch_pulse(p: dict, now: datetime) -> dict:
 # ---------------------------------------------------------------- حكم القهاوي
 
 
+GAME_AR = {"who": "من اللاعب؟", "duel": "أغلى ولا أرخص؟", "odd": "مين الغريب؟", "club": "خمّن النادي", "tf": "صح ولا غلط؟"}
+
+
 def hakam(p: dict, now: datetime) -> dict:
     repo = p["repo"]
     cfg = yaml.safe_load(repo_file(repo, "config.yaml", 900))
@@ -690,7 +704,8 @@ def hakam(p: dict, now: datetime) -> dict:
     episodes: list[dict] = []  # the reels waiting in queue/, in the order the bot posts them (oldest prepared first)
     try:
         ids = [d["name"] for d in gh(repo, "contents/queue", max_age=0 if TOKEN else 600) if d["type"] == "dir"]
-        done = {int(x["tm_id"]) for x in state.get("posts", [])} | {int(x) for x in state.get("done_before", [])}
+        done = {int(x["tm_id"]) for x in state.get("posts", []) if x.get("tm_id")} | \
+               {int(x) for x in state.get("done_before", []) if x}         # other games (duel, odd...) have no tm_id
 
         def read(i: str) -> dict | None:
             try:
@@ -717,16 +732,43 @@ def hakam(p: dict, now: datetime) -> dict:
         return t if start <= t <= until else (start if t < start else at_local(t.date() + timedelta(days=1), sch["active_from"]))
 
     last = max((ts(x["at"]) for x in state.get("posts", [])), default=None)
-    t = clamp(max(last + step, now - timedelta(hours=2)) if last else now)
     up = []
-    for i in range(6):
-        if queue is not None and i >= queue:
-            break
-        ep = episodes[i] if i < len(episodes) else {}
-        up.append({"at": iso(t), "label": ep.get("name_en") or "Reel", "state": "due" if t <= now else "soon",
-                   "note": " · ".join(x for x in (ep.get("club_en"), ep.get("difficulty")) if x) or f"every {sch['interval_hours']} hours"})
-        t = clamp(t + step)
-    per_day = 3
+    if sch.get("slots"):
+        # fixed slots, one game each (config.yaml schedule.slots / games). «من اللاعب؟» takes the next player in the
+        # queue; the other games pick their players when the reel is made, so only the game is known in advance.
+        grace, games = timedelta(hours=float(sch.get("grace_hours", 2))), sch.get("games") or {}
+        posted_at = [ts(x["at"]) for x in state.get("posts", []) if ts(x.get("at"))]
+        who_i, day = 0, now.astimezone(CAIRO).date()
+        while len(up) < 6 and day <= now.astimezone(CAIRO).date() + timedelta(days=2):
+            for hhmm in sch["slots"]:
+                t = at_local(day, hhmm)
+                if t + grace < now or any(abs((a - t).total_seconds()) < 3600 * 1.5 for a in posted_at):
+                    continue                              # served, or too late to post (the bot skips it)
+                game = games.get(hhmm, "who")
+                if game == "who":
+                    if queue is not None and who_i >= queue:
+                        label, note = GAME_AR["who"], "the queue is empty: the PC must refill it"
+                    else:
+                        ep = episodes[who_i] if who_i < len(episodes) else {}
+                        label = ep.get("name_en") or GAME_AR["who"]
+                        note = " · ".join(x for x in (GAME_AR["who"], ep.get("club_en"), ep.get("difficulty")) if x)
+                    who_i += 1
+                else:
+                    label, note = GAME_AR.get(game, game), "players are picked when the reel is made"
+                up.append({"at": iso(t), "label": label, "state": "due" if t <= now else "soon", "note": note})
+                if len(up) >= 6:
+                    break
+            day += timedelta(days=1)
+    else:
+        t = clamp(max(last + step, now - timedelta(hours=2)) if last else now)
+        for i in range(6):
+            if queue is not None and i >= queue:
+                break
+            ep = episodes[i] if i < len(episodes) else {}
+            up.append({"at": iso(t), "label": ep.get("name_en") or "Reel", "state": "due" if t <= now else "soon",
+                       "note": " · ".join(x for x in (ep.get("club_en"), ep.get("difficulty")) if x) or f"every {sch['interval_hours']} hours"})
+            t = clamp(t + step)
+    per_day = len(sch.get("slots") or []) or 3
     stats, warnings = [], []
     if queue is not None:
         stats.append({"label": "In queue", "value": f"{queue}", "bad": queue < 4})

@@ -392,7 +392,7 @@ function ytbar(p, P) {
   return `<article class="card ytbar">
     <svg class="ylogo" viewBox="0 0 46 32"><rect width="46" height="32" rx="9" fill="#ff0033"/><path d="M18 9 L31 16 L18 23 Z" fill="#fff"/></svg>
     <div class="t"><h2>YouTube</h2><p dir="auto">حكاوي عمار</p></div>
-    <div class="nums">${num(v("Channel views"), "Channel views", (p.stats.find(s => s.label === "Channel views") || {}).hint)}${num(v("Subscribers"), "Subscribers")}${num(v("Uploaded today"), "Uploaded today")}${num(coming, "Upcoming, next 24 h", "hakam + Toon Ammar uploads due in the next 24 hours")}</div>
+    <div class="nums">${num(v("Channel views"), "Channel views", (p.stats.find(s => s.label === "Channel views") || {}).hint)}${num(v("Subscribers"), "Subscribers")}${num(v("Uploaded today"), "Uploaded today")}${num(coming, "Uploads, next 24 h", "hakam Shorts (5 a day) + the Toon Ammar film (1 a day)")}</div>
     <div class="pill ${p.health.level}"><i></i>${esc(p.health.text)}</div>
     ${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Open</a>` : ""}</article>`;
 }
