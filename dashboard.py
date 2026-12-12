@@ -484,9 +484,23 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
             issues.append({"at": when, "text": f"{FG_LABEL.get(kind, kind)}: nothing new to post, skipped", "info": True})
 
     up: list[dict] = []
+    # The bot skips buying advice while a gameweek is being played (schedule.hold_while_live): from the deadline until
+    # the gameweek's last match is over (taken as its last kick-off + 2 hours). Those posts are not listed then either.
+    held, live = set(sch.get("hold_while_live") or []), []
+    try:
+        for e in fetch("https://fantasy.premierleague.com/api/bootstrap-static/", max_age=1500)["events"]:
+            if e.get("is_current") or e.get("is_next"):
+                kos = [ts(x["kickoff_time"]) for x in fetch(f"https://fantasy.premierleague.com/api/fixtures/?event={e['id']}", max_age=1500)
+                       if x.get("kickoff_time") and not (x.get("finished") or x.get("finished_provisional"))]
+                if kos:
+                    live.append((ts(e["deadline_time"]), max(kos) + timedelta(hours=2)))
+    except Exception:
+        pass                                    # without FPL the list simply shows them, as the schedule says
 
     def add(kind: str, key: str, when: datetime | None, note: str = "", maybe: bool = False, queue: bool = False):
         if key in done:
+            return
+        if kind in held and any(a <= (when or now) <= b for a, b in live):
             return
         if when and when > now + timedelta(hours=40):
             return
@@ -497,8 +511,9 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     for day in (local.date(), local.date() + timedelta(days=1)):
         add("price_changes", f"price_changes:{day}", at_local(day, sch["price_changes"]))
         add("injuries", f"injuries:{day}", at_local(day, sch["injuries"]), "only if FPL flags someone new", maybe=True)
-        add("buy_sell", f"buy_sell:{day}", at_local(day, sch["buy_sell"]))
-        add("price_watch", f"price_watch:{day}", at_local(day, sch["price_watch"]))
+        for kind in ("buy_sell", "price_watch"):     # daily only in the old schedule; buy / sell is now once per gameweek
+            if sch.get(kind):
+                add(kind, f"{kind}:{day}", at_local(day, sch[kind]))
         for kind, at in (sch.get("daily") or {}).items():
             add(kind, f"{kind}:{day}", at_local(day, at), "only when there is fresh team news" if kind == "press" else "", maybe=kind == "press", queue=True)
         for kind, spec in (sch.get("weekly") or {}).items():
@@ -514,13 +529,29 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
             gw, dl = nxt["id"], ts(nxt["deadline_time"])
             stats.append({"label": f"GW{gw} deadline", "value": dl.astimezone(CAIRO).strftime("%a %H:%M")})
             add("captain", f"captain:{gw}", dl - timedelta(hours=float(sch["captain_hours_before"])), f"GW{gw}, deadline day")
+            # As the bot does: everything about the next gameweek waits until the matches of the current one are over,
+            # and what would then come after the deadline is dropped.
+            over = max((b for a, b in live if a <= now), default=None)
+            wait = lambda t: over if over and t < over else t  # noqa: E731
             for kind, hours, after in (("fixtures", "fixtures_hours_before", "fixtures_after"), ("suspension", "suspension_hours_before", "suspension_after")):
                 start = (dl - timedelta(hours=float(sch[hours]))).astimezone(CAIRO)
                 gate = at_local(start.date(), sch[after])
-                add(kind, f"{kind}:{gw}", max(start, gate) if start.time() < gate.time() else start, f"GW{gw}")
+                t = wait(max(start, gate) if start.time() < gate.time() else start)
+                if t < dl:
+                    add(kind, f"{kind}:{gw}", t, f"GW{gw}")
             for kind, hours in (sch.get("before_deadline") or {}).items():
-                add(kind, f"{kind}:{gw}", dl - timedelta(hours=float(hours)), f"GW{gw}" + (", only if one is coming" if kind == "dgw_alert" else ""),
-                    maybe=kind in ("dgw_alert", "history"), queue=True)
+                t = dl - timedelta(hours=float(hours))
+                t = t if kind == "deadline" else wait(t)
+                if t < dl:
+                    add(kind, f"{kind}:{gw}", t, f"GW{gw}" + (", only if one is coming" if kind == "dgw_alert" else ""),
+                        maybe=kind in ("dgw_alert", "history"), queue=True)
+            # the advice of the week: "D-2 20:00" = two days before the deadline's day at 20:00, never in its last hours
+            stop = dl - timedelta(hours=float(sch.get("gameweek_stop_hours", 6)))
+            for kind, spec in (sch.get("gameweek") or {}).items():
+                n, at = spec.split()
+                t = wait(at_local(dl.astimezone(CAIRO).date() + timedelta(days=int(n[1:] or 0)), at))
+                if t <= stop and now < stop:
+                    add(kind, f"{kind}:{gw}", t, f"GW{gw}", queue=True)
             slots: dict[str, int] = {}
             for f in fetch(f"https://fantasy.premierleague.com/api/fixtures/?event={gw}", max_age=1500):
                 if f.get("kickoff_time"):
@@ -529,7 +560,7 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
                 k = ts(ko)
                 add("roundup", f"roundup:{ko}", k + timedelta(hours=2, minutes=5),
                     f"{n} match{'es' if n > 1 else ''}, kick-off {k.astimezone(CAIRO):%H:%M}")
-        if last and ts(last["deadline_time"]) >= now - timedelta(days=10):
+        if last and ts(last["deadline_time"]) >= now - timedelta(days=10) and (not nxt or nxt["id"] == last["id"] + 1):
             for kind in ("review", "team_of_week", "due_a_haul"):
                 if last.get("data_checked"):
                     add(kind, f"{kind}:{last['id']}", at_local(local.date(), sch[kind]), f"GW{last['id']}")
