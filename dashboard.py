@@ -43,7 +43,7 @@ REPORTS = {"09:00": "Morning", "14:00": "Afternoon", "21:00": "Evening"}  # Cair
 CAIRO = ZoneInfo("Africa/Cairo")
 UTC = timezone.utc
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
-HAKAM_LOG = Path(r"D:\Personal\Projects\7akam elahawy\hakam-bot\cache\queue_task.log")
+HAKAM_LOG = Path(r"D:\Personal\Projects\Social Media\7akam elahawy\hakam-bot\cache\queue_task.log")  # moved into Social Media (Dec 2026)
 TOKEN_DAYS = 60
 BUILD = hashlib.md5((HERE / "dashboard.html").read_bytes()).hexdigest()[:10]  # open windows reload themselves when this changes
 
