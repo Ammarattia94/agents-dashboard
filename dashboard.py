@@ -847,7 +847,7 @@ def toon(p: dict, now: datetime) -> dict:
     for pr in st.get("problems", []):
         warn.append({"level": "warn", "text": f"Story {pr['slug']} could not be made yet (the PC tries again)"})
     if ready_n + making < 7 and wait_ok:
-        warn.append({"level": "warn", "text": f"{wait_ok} stories wait for your OK: move them to '2 - Approved' in the Toon Stories folder"})
+        warn.append({"level": "info", "text": f"{wait_ok} stories written, waiting for the fact-check (then approved automatically)"})
     elif ready_n + making < 7:
         warn.append({"level": "warn", "text": f"Only {ready_n + making} days of films left: time to write the next stories"})
     if st.get("updated") and (now - datetime.fromisoformat(st["updated"])).days >= 3:
@@ -859,8 +859,8 @@ def toon(p: dict, now: datetime) -> dict:
                                                                   {"label": "Films ready", "value": str(ready_n),
                                                                    "bad": ready_n == 0},
                                                                   {"label": "Being made", "value": str(making)},
-                                                                  {"label": "Waiting your OK", "value": str(wait_ok)}], None)
-    first = ("Films ready", "Waiting your OK", "Being made", "Failed runs")   # the card shows 4
+                                                                  {"label": "Being checked", "value": str(wait_ok)}], None)
+    first = ("Films ready", "Being made", "Being checked", "Failed runs")   # the card shows 4
     card["stats"] = sorted(card["stats"], key=lambda x: first.index(x["label"]) if x["label"] in first else 9)
     if last_failed:
         card["health"] = {"level": "bad", "text": "Daily post failed"}
