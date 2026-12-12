@@ -323,8 +323,8 @@ function card(p) {
         <div class="list">${view === "works" ? works : view === "growth" ? growthView(p.growth)
           : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
     </div>
-    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}${ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
-              : `<button data-wake="${esc(p.id)}" title="Starts this page's watcher and posts whatever is due now">Wake up</button>`}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
+    <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}${!p.github ? "" : ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
+              : `<button data-wake="${esc(p.id)}" title="Starts this page's watcher and posts whatever is due now">Wake up</button>`}${p.github ? `<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a>` : ""}</div>
   </article>`;
 }
 

@@ -59,6 +59,17 @@ PROJECTS = [
      "about": "Match results, MVPs, today's matches"},
     {"id": "hk", "kind": "hakam", "skin": "hk", "name": "حكم القهاوي", "repo": "7akamelahawy", "accent": "#0d3528", "accent2": "#e7b54a",
      "about": "Guess-the-player reels"},
+    {"id": "ta", "kind": "toon", "skin": "plain", "name": "Toon Ammar", "repo": "toonammar", "handle": "@toonammar",
+     "accent": "#e4572e", "accent2": "#ffd23f", "about": "One cartoon football legend a day (Instagram + YouTube)",
+     # shown while the publisher repo does not exist yet; (done, text). Update as steps get done.
+     "films_ready": 1,
+     "setup": [(True, "Channel art, logo and the Toon Ammar intro are ready"),
+               (True, "Film 1 ready: Garrincha (clean sound, cartoon lettering)"),
+               (True, "Instagram @toonammar made; its posting token is saved on the PC"),
+               (False, "Instagram account ID: needs the 'Instagram login' token (IGAA...), one step for Ammar"),
+               (False, "YouTube: one new sign-in so films go to the Toon Ammar playlist"),
+               (False, "Story engine + fact-check gate + 14-day buffer of films (Claude)"),
+               (False, "Publisher repo 'toonammar' with the daily post job (Claude)")]},
 ]
 
 # ---------------------------------------------------------------- fetching
@@ -737,6 +748,27 @@ def hakam(p: dict, now: datetime) -> dict:
 
 # ---------------------------------------------------------------- server
 
+def toon(p: dict, now: datetime) -> dict:
+    """Toon Ammar. Until its publisher repo exists, a setup checklist (PROJECTS "setup") instead of a dead
+    card; after that it is read like any other page."""
+    try:
+        gh(p["repo"], "", 900)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+        steps = p.get("setup", [])
+        left = sum(1 for done, _ in steps if not done)
+        return {**p, "ig": f"https://www.instagram.com/{p['handle'].lstrip('@')}/", "github": "",
+                "health": {"level": "warn", "text": f"Setting up: {left} steps left, not posting yet"},
+                "stats": [{"label": "Films ready", "value": str(p.get("films_ready", 0))},
+                          {"label": "Daily goal", "value": "1 film"},
+                          {"label": "Setup", "value": f"{len(steps) - left} of {len(steps)}"}],
+                "last_post": None, "next": None, "posted": [], "yesterday": 0, "upcoming": [], "issues": [], "token": None,
+                "warnings": [{"level": "info" if done else "warn", "text": ("Done: " if done else "To do: ") + text}
+                             for done, text in steps]}
+    return generic(p, now)
+
+
 def generic(p: dict, now: datetime) -> dict:
     """Any page built the same way as the others: health, today's posts, failures and the token. No schedule."""
     repo = p["repo"]
@@ -833,7 +865,7 @@ def add_numbers(card: dict, p: dict) -> None:
                                  "hint": f"{g['d7']:+,} in 7 days" if g["d7"] is not None else ""})
 
 
-COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "generic": generic}
+COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "toon": toon, "generic": generic}
 snapshot: dict = {"projects": [], "updated": None, "loading": True}
 lock, last_seen, force = threading.Lock(), time.time(), threading.Event()
 
