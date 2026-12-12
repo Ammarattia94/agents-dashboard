@@ -849,7 +849,7 @@ def youtube_card(p: dict, now: datetime) -> dict:
             notes.append({"level": "warn", "text": f"{name}: {on} of {len(posts)} on YouTube; not yet: " + ", ".join(miss)[:160]})
     # playlists
     pls = {x["title"]: x["videos"] for x in ch.get("playlists", [])}
-    for want in ("حكم القهاوي", "Toon Ammar"):
+    for want in ("حكم القهاوي", "حكاوي عمار"):
         if want in pls:
             notes.append({"level": "info", "text": f"Playlist {want}: {pls[want]} videos"})
         elif ch.get("error") or not ch:
