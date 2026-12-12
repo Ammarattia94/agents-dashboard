@@ -764,10 +764,30 @@ def toon(p: dict, now: datetime) -> dict:
         posts = []
     posted = [{"at": x["at"], "title": x.get("title") or x.get("id", "Film"), "sub": "film", "url": x.get("permalink", "")}
               for x in posts if x.get("at")]
+    # the line-up (config.yaml "lineup"): one legend a day; ready = its film's release exists in the repo
+    upcoming, ready_n = [], 0
+    try:
+        lu = (yaml.safe_load(repo_file(repo, "config.yaml", 300)) or {}).get("lineup") or {}
+        ready = {r["tag_name"] for r in gh(repo, "releases?per_page=100", 300)}
+        done = {x.get("id") for x in posts}
+        day = max(datetime.fromisoformat(str(lu.get("start"))).date(), now.astimezone(CAIRO).date())
+        if any(ts(x.get("at")) and ts(x["at"]).astimezone(CAIRO).date() == day for x in posts):
+            day += timedelta(days=1)                     # today's film already went out
+        for lg in lu.get("legends", []):
+            if lg["slug"] in done:
+                continue
+            ok = lg["slug"] in ready
+            ready_n += ok
+            upcoming.append({"at": iso(at_local(day, lu.get("time", "20:00"))), "label": lg["name"], "state": "soon",
+                             "note": "film ready" if ok else "film still to make (fact-check, script, film)"})
+            day += timedelta(days=1)
+    except Exception:
+        pass
     facts = {"warnings": [{"level": "warn", "text": "To do: " + t} for t in left], "failed": [], "last_failed": False,
              "running": False}
-    card = finish({**p}, now, facts, posted, [], [], [], [{"label": "Films posted", "value": str(len(posts))},
-                                                            {"label": "Daily goal", "value": "1 film"}], None)
+    card = finish({**p}, now, facts, posted, upcoming, [], [], [{"label": "Films posted", "value": str(len(posts))},
+                                                                  {"label": "Films ready", "value": str(ready_n),
+                                                                   "bad": ready_n == 0 and bool(upcoming)}], None)
     if left:
         card["health"] = {"level": "warn", "text": f"Setting up: {len(left)} steps left"}
     return card
