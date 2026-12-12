@@ -63,7 +63,7 @@ PROJECTS = [
      "accent": "#e4572e", "accent2": "#ffd23f", "about": "One cartoon football legend a day (Instagram + YouTube)",
      # shown while the publisher repo does not exist yet; (done, text). Update as steps get done.
      "films_ready": 1,
-     "setup": [(True, "Channel art, logo and the Toon Ammar intro are ready"),
+     "setup": [(True, "Channel art, logo, the Toon Ammar intro and outro are ready"),
                (True, "Film 1 ready: Garrincha (clean sound, cartoon lettering)"),
                (True, "Instagram @toonammar made; its posting token is saved on the PC"),
                (False, "Instagram account ID: needs the 'Instagram login' token (IGAA...), one step for Ammar"),
