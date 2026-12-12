@@ -67,9 +67,9 @@ PROJECTS = [
                (True, "Film 1 (Garrincha) fact-checked and posted"),
                (True, "Instagram @toonammar connected (token + account ID on the PC)"),
                (True, "Repo 'toonammar': post history, covers, films; YouTube upload through the channel login"),
-               (False, "YouTube: one new sign-in so films go to the Toon Ammar playlist"),
-               (False, "Story engine + fact-check gate + 14-day buffer of films (Claude)"),
-               (False, "Daily post job (1 film a day, no hands)")]},
+               (True, "YouTube sign-in: films go to the «حكاوي عمار» playlist"),
+               (True, "Story engine (episode file -> film) + fact-check per story"),
+               (True, "Daily post job at 20:00 Cairo (hakam repo 'Toon Ammar daily', watcher + alerts)")]},
     {"id": "yt", "kind": "youtube", "skin": "plain", "name": "YouTube · حكاوي عمار", "repo": "7akamelahawy",
      "accent": "#ff0033", "accent2": "#282828", "about": "One channel: hakam Shorts + Toon Ammar films, each in its playlist"},
 ]
@@ -778,18 +778,35 @@ def toon(p: dict, now: datetime) -> dict:
                 continue
             ok = lg["slug"] in ready
             ready_n += ok
-            upcoming.append({"at": iso(at_local(day, lu.get("time", "20:00"))), "label": lg["name"], "state": "soon",
+            at = at_local(day, lu.get("time", "20:00"))
+            upcoming.append({"at": iso(at), "label": lg["name"], "state": "due" if at < now else "soon",
                              "note": "film ready" if ok else "film still to make (fact-check, script, film)"})
             day += timedelta(days=1)
     except Exception:
         pass
-    facts = {"warnings": [{"level": "warn", "text": "To do: " + t} for t in left], "failed": [], "last_failed": False,
-             "running": False}
+    # the daily job runs in the hakam repo ("Toon Ammar daily"): today's failed runs, and whether one is running
+    failed, running, last_failed = [], False, False
+    try:
+        runs = gh("7akamelahawy", "actions/workflows/toon.yml/runs?per_page=15", 120).get("workflow_runs", [])
+        today = now.astimezone(CAIRO).date()
+        running = any(r["status"] != "completed" for r in runs)
+        done_runs = [r for r in runs if r["status"] == "completed" and r["conclusion"] in ("success", "failure")]
+        last_failed = bool(done_runs) and done_runs[0]["conclusion"] == "failure"
+        failed = [r for r in done_runs if r["conclusion"] == "failure" and ts(r["created_at"]).astimezone(CAIRO).date() == today]
+    except Exception:
+        pass
+    warn = [{"level": "warn", "text": "To do: " + t} for t in left]
+    if last_failed:
+        warn.insert(0, {"level": "bad", "text": f"The last daily run failed ({len(failed)} failed today); the watcher tries again every 30 min"})
+    facts = {"warnings": warn, "failed": failed, "last_failed": last_failed, "running": running}
     card = finish({**p}, now, facts, posted, upcoming, [], [], [{"label": "Films posted", "value": str(len(posts))},
                                                                   {"label": "Films ready", "value": str(ready_n),
                                                                    "bad": ready_n == 0 and bool(upcoming)}], None)
-    if left:
+    if last_failed:
+        card["health"] = {"level": "bad", "text": "Daily post failed"}
+    elif left:
         card["health"] = {"level": "warn", "text": f"Setting up: {len(left)} steps left"}
+    card["github"] = "https://github.com/Ammarattia94/7akamelahawy/actions/workflows/toon.yml"
     return card
 
 
@@ -1193,6 +1210,34 @@ def due_report(since: datetime, now: datetime) -> str | None:
     return next((name for t, name in times if max(since, now - timedelta(hours=3)) < t <= now), None)
 
 
+LATE_MIN = 45        # a post this many minutes past its time, still not out, is reported at once
+
+
+def live_alerts(now: datetime, alerted: set) -> None:
+    """Telegram at once (not only in the 09/14/21 reports) when a page's post is late or a page is broken. Each
+    problem is sent once per watcher run (about 6 hours)."""
+    collect()
+    msgs = []
+    for p in snapshot["projects"]:
+        if p.get("kind") == "youtube" or p["health"]["text"] == "No fresh data":
+            continue
+        for u in p.get("upcoming", []):
+            at = ts(u.get("at"))
+            if u.get("state") == "due" and at and now - at > timedelta(minutes=LATE_MIN):
+                key = f"late:{p['id']}:{u['label']}:{u['at']}"
+                if key not in alerted:
+                    alerted.add(key)
+                    msgs.append(f"⏰ {p['name']}: «{u['label']}» was due at {at.astimezone(CAIRO):%H:%M} Cairo and is not out yet.")
+        if p["health"]["level"] == "bad":
+            key = f"bad:{p['id']}:{p['health']['text']}:{now.astimezone(CAIRO):%Y-%m-%d}"
+            if key not in alerted:
+                alerted.add(key)
+                msgs.append(f"🔴 {p['name']}: {p['health']['text']}. {p.get('github') or ''}")
+    if msgs:
+        telegram("\n".join(msgs))
+        print(f"{now:%H:%M} sent {len(msgs)} live alert(s)")
+
+
 def watch(minutes: float, rebuild: bool, reports: bool) -> None:
     """The clock. GitHub's own schedule runs late or not at all, so this stays running (a workflow restarts it).
     rebuild: every 10 minutes it starts the rebuild of the phone page. The Watch workflow of this repo.
@@ -1215,7 +1260,7 @@ def watch(minutes: float, rebuild: bool, reports: bool) -> None:
             print(f"could not read when the last run stopped ({type(exc).__name__}): starting from now")
     print(f"watching for {minutes:.0f} minutes" + (", starting a page rebuild every 10 minutes" if rebuild else "")
           + (f", sending the reports due after {since.astimezone(CAIRO):%a %H:%M:%S} Cairo" if can_send else ""))
-    stop, next_build, last_try = time.time() + minutes * 60, 0.0, 0.0
+    stop, next_build, last_try, next_check, alerted = time.time() + minutes * 60, 0.0, 0.0, time.time() + 120, set()
     while True:
         now = datetime.now(UTC)
         if rebuild and time.time() >= next_build:
@@ -1232,6 +1277,12 @@ def watch(minutes: float, rebuild: bool, reports: bool) -> None:
                     since = now
             except Exception as exc:
                 print(f"{now:%H:%M} the {name} report could not be built: {type(exc).__name__}: {exc}")
+        if can_send and time.time() >= next_check:      # every 10 minutes: anything late or broken right now?
+            next_check = time.time() + 600
+            try:
+                live_alerts(now, alerted)
+            except Exception as exc:
+                print(f"{now:%H:%M} live check failed: {type(exc).__name__}: {exc}")
         if time.time() >= stop:
             return
         time.sleep(30)
