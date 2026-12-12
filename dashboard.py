@@ -1159,7 +1159,22 @@ def export(folder: Path) -> None:
     collect()
     folder.mkdir(parents=True, exist_ok=True)
     with lock:
-        (folder / "data.json").write_text(json.dumps({**snapshot, "online": True}, ensure_ascii=False), encoding="utf-8")
+        body = json.dumps({**snapshot, "online": True}, ensure_ascii=False)
+    pw = os.environ.get("DASHBOARD_PASSWORD", "")
+    if pw:                         # locked: only someone with the password can read the numbers (the page asks)
+        import base64
+        import hashlib
+        import secrets
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        salt, iv, it = secrets.token_bytes(16), secrets.token_bytes(12), 250_000
+        key = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, it, 32)
+        enc = AESGCM(key).encrypt(iv, body.encode("utf-8"), None)
+        b = lambda x: base64.b64encode(x).decode()
+        (folder / "data.enc.json").write_text(json.dumps({"salt": b(salt), "iv": b(iv), "iter": it, "data": b(enc)}),
+                                             encoding="utf-8")
+        (folder / "data.json").unlink(missing_ok=True)
+    else:
+        (folder / "data.json").write_text(body, encoding="utf-8")
     (folder / "index.html").write_bytes((HERE / "dashboard.html").read_bytes())
     bad = [p["name"] for p in snapshot["projects"] if p["health"]["text"] == "No fresh data"]
     print("exported", snapshot["updated"], "no fresh data for:", bad or "none")

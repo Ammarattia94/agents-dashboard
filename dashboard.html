@@ -419,8 +419,28 @@ function render() {
   document.getElementById("sub").textContent = `${P.length} agents · updated ${ago(data.updated)}${ONLINE ? " · refreshes about every 10 minutes" : data.signed_in ? "" : " · not signed in to GitHub, refreshing every 10 min"}`;
 }
 
+// The online copy's data is locked with a password (data.enc.json: AES-GCM, key from PBKDF2-SHA256); the page asks
+// once and keeps it in this browser. Without a lock it reads data.json as before.
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(e, pw) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(e.salt), iterations: e.iter, hash: "SHA-256" }, base,
+                                            { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(e.iv) }, key, b64(e.data)));
+}
+async function onlineData() {
+  const r = await fetch("data.enc.json?t=" + Date.now());
+  if (!r.ok) return (await fetch("data.json?t=" + Date.now())).json();
+  const e = await r.json();
+  for (;;) {
+    const pw = localStorage.getItem("dash_pw") || prompt("Password for the Agents Dashboard");
+    if (!pw) throw new Error("locked");
+    try { const out = JSON.parse(await unlock(e, pw)); localStorage.setItem("dash_pw", pw); return out; }
+    catch (_) { localStorage.removeItem("dash_pw"); alert("Wrong password"); }
+  }
+}
 async function load(force) {
-  try { data = await (await fetch(ONLINE ? "data.json?t=" + Date.now() : force === true ? "/api/v2/refresh" : "/api/v2/data")).json();
+  try { data = ONLINE ? await onlineData() : await (await fetch(force === true ? "/api/v2/refresh" : "/api/v2/data")).json();
         if (data.build) { if (build && data.build !== build) return location.reload(); build = data.build; }
         render(); }
   catch (e) { document.getElementById("sub").textContent = ONLINE ? "Could not load the data. Check the connection and press Refresh." : "The dashboard program is not answering. Close this window and open it again."; }

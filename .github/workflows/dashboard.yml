@@ -32,10 +32,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q pyyaml tzdata
+      - run: pip install -q pyyaml tzdata cryptography
       - run: python dashboard.py --export site
         env:
           DASH_TOKEN: ${{ github.token }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}   # set: the page asks for it; unset: open page
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
