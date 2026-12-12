@@ -1,6 +1,7 @@
 name: Dashboard
 
 # Rebuilds the online copy of the dashboard (the phone link) every 10 minutes and puts it on GitHub Pages.
+# The Watch workflow starts it every 10 minutes; the schedule below is only the fallback, since GitHub runs it late or skips it.
 # It only reads: run history, state files and configs of the three agent repos, plus public fixtures.
 
 on:

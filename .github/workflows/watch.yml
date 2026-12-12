@@ -1,0 +1,39 @@
+name: Watch
+
+# GitHub's own 10-minute schedule runs late or not at all: the phone page was found 10 hours old. This watcher
+# stays running (about 5h45m per run) and keeps time itself:
+#   - every 10 minutes it starts the "Dashboard" workflow, which rebuilds the phone page;
+#   - at 09:00, 14:00 and 21:00 Cairo time it sends the status report on Telegram (REPORTS in dashboard.py).
+# The hourly schedule only has to restart it. A new watcher waits while one is running.
+# The reports need the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets in this repo; without them only the page is kept fresh.
+
+on:
+  schedule:
+    - cron: "43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pyyaml tzdata
+      - name: Keep the phone page fresh and send the reports on time
+        run: python dashboard.py --watch 345
+        env:
+          PYTHONUNBUFFERED: "1"
+          DASH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

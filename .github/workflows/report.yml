@@ -1,0 +1,27 @@
+name: Telegram report now
+
+# Sends the status report on Telegram right away. Started by hand (Actions > "Telegram report now" > Run workflow),
+# for a report between the three daily ones or to test the bot's details. The daily ones are sent by the Watch workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pyyaml tzdata
+      - run: python dashboard.py --telegram
+        env:
+          PYTHONUNBUFFERED: "1"
+          DASH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

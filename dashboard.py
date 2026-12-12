@@ -7,10 +7,13 @@ for the schedules. Read-only: it never posts or changes anything.
 Run:    python dashboard.py
 Build:  build.cmd   (makes "Agents Dashboard.exe" on the Desktop)
 Online: python dashboard.py --export site   (what the GitHub workflow runs every 10 minutes for the phone link)
+Report: python dashboard.py --telegram      (sends the status report on Telegram now; without the bot's details it only prints it)
+Clock:  python dashboard.py --watch 345     (what the Watch workflow runs: keeps the phone link fresh and sends the reports on time)
 """
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -20,6 +23,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +36,8 @@ import yaml
 
 PORT = 8765
 OWNER = "Ammarattia94"
+DASH_REPO = "agents-dashboard"  # this project's own repo: the watcher starts its "Dashboard" workflow
+REPORTS = {"09:00": "Morning", "14:00": "Afternoon", "21:00": "Evening"}  # Cairo time: when the watcher sends the Telegram report
 CAIRO = ZoneInfo("Africa/Cairo")
 UTC = timezone.utc
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
@@ -296,11 +302,15 @@ def save_secret(repo: str, name: str, value: str) -> None:
     urllib.request.urlopen(req, timeout=20).close()
 
 
-def start_token_check(repo: str) -> None:
-    req = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/actions/workflows/token.yml/dispatches",
+def start_workflow(repo: str, workflow: str) -> None:
+    req = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/actions/workflows/{workflow}/dispatches",
                                  data=json.dumps({"ref": "main"}).encode(), method="POST",
                                  headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json", "User-Agent": "agents-dashboard"})
     urllib.request.urlopen(req, timeout=20).close()
+
+
+def start_token_check(repo: str) -> None:
+    start_workflow(repo, "token.yml")
     _cache.pop(f"https://api.github.com/repos/{OWNER}/{repo}/actions/workflows/token.yml/runs?per_page=5", None)
 
 
@@ -361,6 +371,7 @@ def finish(p: dict, now: datetime, facts: dict, posted: list, upcoming: list, is
     today = now.astimezone(CAIRO).date()
     posted_today = [x for x in posted if ts(x["at"]) and ts(x["at"]).astimezone(CAIRO).date() == today]
     posted_today.sort(key=lambda x: x["at"], reverse=True)
+    yesterday = sum(1 for x in posted if ts(x["at"]) and ts(x["at"]).astimezone(CAIRO).date() == today - timedelta(days=1))
     upcoming = [u for u in upcoming if not (u.get("at") and u["state"] == "maybe" and ts(u["at"]) < now)]  # "if needed" and its time passed
     upcoming = sorted([u for u in upcoming if u.get("at")], key=lambda u: u["at"]) + [u for u in upcoming if not u.get("at")]
     warnings = facts["warnings"] + warnings
@@ -391,7 +402,7 @@ def finish(p: dict, now: datetime, facts: dict, posted: list, upcoming: list, is
             "github": f"https://github.com/{OWNER}/{p['repo']}/actions", "health": health,
             "stats": [{"label": "Posted today", "value": str(len(posted_today))},
                       {"label": "Failed runs", "value": str(len(facts["failed"])), "bad": bool(facts["failed"])}, *stats],
-            "last_post": last, "next": nxt, "posted": posted_today, "upcoming": upcoming[:14],
+            "last_post": last, "next": nxt, "posted": posted_today, "yesterday": yesterday, "upcoming": upcoming[:14],
             "issues": sorted(facts["failed"] + issues, key=lambda i: i.get("at") or "", reverse=True), "warnings": warnings, "token": token}
 
 
@@ -802,9 +813,158 @@ def export(folder: Path) -> None:
     print("exported", snapshot["updated"], "no fresh data for:", bad or "none")
 
 
+# ---------------------------------------------------------------- Telegram report and the watcher
+
+DOT = {"ok": "🟢", "warn": "🟡", "bad": "🔴"}
+MARK = {"bad": "❗", "warn": "⚠️", "info": "ℹ️"}
+
+
+def report_text(title: str) -> str:
+    """The snapshot as one short Telegram message. Only what was read just now: an agent that could not be read says so."""
+    esc = html.escape
+    now = ts(snapshot["updated"])
+    today = now.astimezone(CAIRO).date()
+
+    def hm(at: str) -> str:
+        t = ts(at).astimezone(CAIRO)
+        return t.strftime("%H:%M") if t.date() == today else t.strftime("%a %H:%M")
+
+    def short(text: str, n: int = 70) -> str:
+        text = " ".join(str(text).split())
+        return text if len(text) <= n else text[:n - 1].rstrip() + "…"
+
+    out = [f"<b>{esc(title)}</b> · {now.astimezone(CAIRO):%a %d %b, %H:%M} Cairo"]
+    for p in snapshot["projects"]:
+        if p["health"]["text"] == "No fresh data":
+            out += ["", f"⚪ <b>{esc(p['name'])}</b>: could not be read just now, so nothing is reported for it"]
+            out += [esc(w["text"]) for w in p["warnings"]]
+            continue
+        out += ["", f"{DOT.get(p['health']['level'], chr(0x26AA))} <b>{esc(p['name'])}</b>: {esc(p['health']['text'])}"]
+        out.append(" · ".join([f"Posted today: {len(p['posted'])}", f"yesterday: {p.get('yesterday', 0)}",
+                                 *(f"{esc(x['label'])}: {esc(x['value'])}" for x in p["stats"][2:])]))
+        if p["posted"]:
+            out.append(f"Last post {hm(p['posted'][0]['at'])}: {esc(short(p['posted'][0]['title']))}")
+        rows = [i for i in p["issues"] if not i.get("info")] + [i for i in p["issues"] if i.get("info")]  # failures first
+        for i in rows[:6]:
+            when = f"{hm(i['at'])} " if i.get("at") else ""
+            if i.get("info"):
+                out.append(f"{MARK['info']} {when}{esc(short(i['text'], 160))}")
+            else:
+                since = "A later run went through." if i.get("recovered") else "No successful run since."
+                why = f" {esc(short(i['why'], 200))}" if i.get("why") else ""
+                out.append(f"❌ {when}{esc(i['text'])}.{why} {since} <a href=\"{esc(i['url'])}\">log</a>")
+        if len(rows) > 6:
+            out.append(f"… and {len(rows) - 6} more notes")
+        out += [f"{MARK.get(w['level'], MARK['warn'])} {esc(w['text'])}" for w in p["warnings"]]
+        late = [u for u in p["upcoming"] if u.get("at") and u["state"] == "due" and now - ts(u["at"]) > timedelta(minutes=60)]
+        if late:
+            out.append("Late: " + ", ".join(f"{esc(u['label'])} (was due {hm(u['at'])})" for u in late[:4]))
+        if p.get("next"):
+            n = p["next"]
+            out.append(f"Planned next: {esc(n['label'])}, {hm(n['at'])}" + (f" ({esc(n['note'])})" if n.get("note") else ""))
+    text = "\n".join(out)
+    if len(text) > 3900:  # Telegram takes 4096 characters; cut at a line end so no tag is left open
+        text = text[:text.rfind("\n", 0, 3900)] + "\n… (cut: too long for one message)"
+    return text
+
+
+def telegram(text: str) -> None:
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+    if not token or not chat:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are not set")
+    body = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"}).encode()
+    last = ""
+    for wait in (10, 20, 30):
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body), timeout=wait).close()
+            return
+        except urllib.error.HTTPError as exc:  # Telegram says why in its answer
+            try:
+                why = json.loads(exc.read().decode("utf-8")).get("description", "")
+            except Exception:
+                why = ""
+            raise RuntimeError(f"Telegram refused the message ({exc.code}): {why}") from None
+        except Exception as exc:  # timeouts and resets: try again
+            last = type(exc).__name__
+        time.sleep(3)
+    raise RuntimeError(f"Telegram could not be reached ({last})")
+
+
+def send_report(title: str) -> bool:
+    """Reads everything afresh and sends it. Nothing kept from an earlier read may end up in a report."""
+    global TOKEN
+    TOKEN = TOKEN or github_token()
+    _cache.clear()
+    collect()
+    if any(p["health"]["text"] == "No fresh data" for p in snapshot["projects"]):
+        time.sleep(20)  # one more try before telling the owner that an agent could not be read
+        collect()
+    text = report_text(title)
+    try:
+        telegram(text)
+    except RuntimeError as exc:
+        print(text)
+        print(f"\nNOT SENT: {exc}")
+        return False
+    print(f"sent: {title}, data read {snapshot['updated']}")
+    return True
+
+
+def due_report(since: datetime, now: datetime) -> str | None:
+    """The newest report whose time (Cairo clock) came after `since` and at most three hours ago."""
+    day = now.astimezone(CAIRO).date()
+    times = sorted(((at_local(d, hhmm), name) for d in (day - timedelta(days=1), day) for hhmm, name in REPORTS.items()), reverse=True)
+    return next((name for t, name in times if max(since, now - timedelta(hours=3)) < t <= now), None)
+
+
+def watch(minutes: float) -> None:
+    """The clock of the online copy. GitHub's own schedule runs late or not at all, so this stays running (the Watch
+    workflow restarts it): every 10 minutes it starts a rebuild of the phone page, and at each time in REPORTS it
+    sends the Telegram report. A report missed while no watcher was running is sent late, up to three hours."""
+    global TOKEN
+    TOKEN = github_token()
+    since = datetime.now(UTC)
+    try:  # carry on from where the watcher before this one stopped, so no report falls between the two
+        runs = gh(DASH_REPO, "actions/workflows/watch.yml/runs?per_page=20")["workflow_runs"]
+        ends = [ts(r["updated_at"]) for r in runs if r["status"] == "completed" and r["conclusion"] in ("success", "failure")]
+        if ends:
+            since = max(ends) - timedelta(seconds=30)
+    except Exception as exc:
+        print(f"could not read when the last watcher stopped ({type(exc).__name__}): starting from now")
+    can_send = bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
+    if not can_send:
+        print("::warning::The TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets are not set in this repo: no report will be sent.")
+    print(f"watching for {minutes:.0f} minutes; reports due after {since.astimezone(CAIRO):%a %H:%M:%S} Cairo")
+    stop, next_build, last_try = time.time() + minutes * 60, 0.0, 0.0
+    while True:
+        now = datetime.now(UTC)
+        if time.time() >= next_build:
+            next_build = time.time() + 600
+            try:
+                start_workflow(DASH_REPO, "dashboard.yml")
+            except Exception as exc:
+                print(f"{now:%H:%M} could not start the page rebuild: {type(exc).__name__}: {exc}")
+        name = due_report(since, now)
+        if name and can_send and time.time() - last_try >= 300:  # a failed send is tried again every 5 minutes
+            last_try = time.time()
+            try:
+                if send_report(f"{name} report"):
+                    since = now
+            except Exception as exc:
+                print(f"{now:%H:%M} the {name} report could not be built: {type(exc).__name__}: {exc}")
+        if time.time() >= stop:
+            return
+        time.sleep(30)
+
+
 def main() -> None:
     if "--export" in sys.argv:
         export(Path(sys.argv[sys.argv.index("--export") + 1]))
+        return
+    if "--telegram" in sys.argv:
+        sys.exit(0 if send_report("Status report") else 1)
+    if "--watch" in sys.argv:
+        watch(float(sys.argv[sys.argv.index("--watch") + 1]))
         return
     with socket.socket() as s:
         if s.connect_ex(("127.0.0.1", PORT)) == 0:  # already running: just show the window
