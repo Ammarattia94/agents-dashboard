@@ -458,25 +458,6 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     posted = [{"at": x["at"], "title": x["summary"], "sub": FG_LABEL.get(x['kind'], x['kind']) + (f" · {x['theme']}" if x.get("theme", "").endswith("reel") else f" · {x.get('theme', '')} look"), "url": x.get("permalink", "")}
               for x in state.get("posts", [])]
     real = {(x["kind"], x["at"][:16]) for x in state.get("posts", [])}
-    # likes and comments, read from Instagram every three hours by the project's own "Post stats" job
-    works, works_note = [], ""
-    try:
-        seen = json.loads(repo_file(repo, "state/stats.json", 900))
-        by_at = {x["at"]: x for x in seen["posts"].values()}
-        for x in posted:
-            if x["at"] in by_at:
-                x["sub"] += f" · ♥ {by_at[x['at']]['likes']} · 💬 {by_at[x['at']]['comments']}"
-        kinds: dict[str, list] = {}
-        for x in seen["posts"].values():
-            kinds.setdefault(x["kind"], []).append(x)
-        for kind, rows in kinds.items():
-            likes, comments = sum(r["likes"] for r in rows), sum(r["comments"] for r in rows)
-            works.append({"label": FG_LABEL.get(kind, kind.replace("_", " ").capitalize()), "posts": len(rows), "likes": likes, "comments": comments,
-                          "avg_likes": round(likes / len(rows), 1), "avg_comments": round(comments / len(rows), 1)})
-        works.sort(key=lambda w: (-(w["avg_likes"] + 2 * w["avg_comments"]), w["label"]))
-        works_note = f"last 14 days · read {ts(seen['updated']).astimezone(CAIRO):%H:%M}"
-    except Exception:
-        pass                                    # no numbers yet: the card simply has no "What works" tab
     issues = []
     for key, when in done.items():  # keys finished today without a post = nothing worth posting
         kind = key.split(":")[0]
@@ -619,7 +600,7 @@ def fantasy_guru(p: dict, now: datetime) -> dict:
     for u in up:
         u.pop("_kind", None); u.pop("_day", None)
     token = token_facts(repo, now, "Meta shows no end date for this token; 60 days is the safe assumption")
-    return {**finish(p, now, facts, posted, up, issues, [], stats, token), "works": works, "works_note": works_note}
+    return finish(p, now, facts, posted, up, issues, [], stats, token)
 
 
 # ---------------------------------------------------------------- Pitch Pulse
@@ -775,6 +756,83 @@ def generic(p: dict, now: datetime) -> dict:
     return finish(p, now, facts, posted, [], [], [], [], token_facts(repo, now))
 
 
+# ---------------------------------------------------------------- growth and "what works" (every page)
+# Each bot's own "Post stats" job reads Instagram every three hours (src/<bot>/igstats.py) and commits
+# state/stats.json (numbers per post, last 14 days) and state/growth.json (one row a day: followers, and the
+# account's 7-day reach / views when the token may read insights). Each page is shown on its own: no totals.
+
+HK_LABEL = {"who": "Who is the player?", "duel": "Higher or lower value", "odd": "Odd one out", "club": "Guess the club", "tf": "True or false"}
+LABELS = {"fantasyguru": FG_LABEL, "hakam": HK_LABEL}
+
+
+def post_stats(repo: str, posted: list, labels: dict) -> tuple[list, str]:
+    """'What works': post types ranked by likes and comments per post. Also adds the numbers to today's posts."""
+    try:
+        seen = json.loads(repo_file(repo, "state/stats.json", 900))
+    except Exception:
+        return [], ""                           # no numbers yet: the card simply has no "What works" tab
+    rows = list(seen.get("posts", {}).values())
+    by_at = {x.get("at"): x for x in rows}
+    for x in posted:
+        s = by_at.get(x["at"])
+        if s:
+            x["sub"] = (x["sub"] + " · " if x.get("sub") else "") + f"♥ {s.get('likes', 0)} · 💬 {s.get('comments', 0)}" \
+                + (f" · 👁 {s['views']:,}" if s.get("views") is not None else "")
+    kinds: dict[str, list] = {}
+    for x in rows:
+        kinds.setdefault(x.get("kind") or "post", []).append(x)
+    works = []
+    for kind, group in kinds.items():
+        n, likes, comments = len(group), sum(r.get("likes", 0) for r in group), sum(r.get("comments", 0) for r in group)
+        views = [r["views"] for r in group if r.get("views") is not None]
+        works.append({"label": labels.get(kind, kind.replace("_", " ").capitalize()), "posts": n, "likes": likes, "comments": comments,
+                      "avg_likes": round(likes / n, 1), "avg_comments": round(comments / n, 1),
+                      "avg_views": round(sum(views) / len(views)) if views else None})
+    works.sort(key=lambda w: (-(w["avg_likes"] + 2 * w["avg_comments"]), w["label"]))
+    return works, f"last 14 days · read {ts(seen['updated']).astimezone(CAIRO):%H:%M}" if seen.get("updated") else "last 14 days"
+
+
+def growth(repo: str) -> dict | None:
+    """Followers now, the change over 1 / 7 / 30 days, engagement rate and the account's 7-day reach and views."""
+    try:
+        days = [d for d in json.loads(repo_file(repo, "state/growth.json", 900)).get("days", []) if d.get("followers") is not None]
+    except Exception:
+        return None
+    if not days:
+        return None
+    days.sort(key=lambda d: d["date"])
+    last = days[-1]
+    last_day = datetime.fromisoformat(last["date"]).date()
+
+    def change(n: int) -> int | None:
+        before = [d for d in days if datetime.fromisoformat(d["date"]).date() <= last_day - timedelta(days=n)]
+        return last["followers"] - before[-1]["followers"] if before else None
+
+    rate = None                                 # interactions per post as a share of followers, last 14 days
+    try:
+        posts = list(json.loads(repo_file(repo, "state/stats.json", 900)).get("posts", {}).values())
+        if posts and last["followers"]:
+            per_post = sum(p.get("total_interactions", p.get("likes", 0) + p.get("comments", 0)) for p in posts) / len(posts)
+            rate = round(100 * per_post / last["followers"], 2)
+    except Exception:
+        pass
+    ins = next((d for d in reversed(days) if any(k.endswith("_7d") for k in d)), {})
+    return {"followers": last["followers"], "d1": change(1), "d7": change(7), "d30": change(30), "rate": rate,
+            "reach_7d": ins.get("reach_7d"), "views_7d": ins.get("views_7d"), "engaged_7d": ins.get("accounts_engaged_7d"),
+            "series": [[d["date"], d["followers"]] for d in days[-30:]], "since": days[0]["date"],
+            "read": last.get("read", "")}
+
+
+def add_numbers(card: dict, p: dict) -> None:
+    """Adds 'What works', the growth numbers and a Followers stat (also in the Telegram report) to a page's card."""
+    works, note = post_stats(p["repo"], card.get("posted", []), LABELS.get(p.get("kind"), {}))
+    g = growth(p["repo"])
+    card.update(works=works, works_note=note, growth=g)
+    if g:
+        card["stats"].insert(2, {"label": "Followers", "value": f"{g['followers']:,}", "bad": bool(g["d7"] and g["d7"] < 0),
+                                 "hint": f"{g['d7']:+,} in 7 days" if g["d7"] is not None else ""})
+
+
 COLLECT = {"fantasyguru": fantasy_guru, "akhbar": pitch_pulse, "hakam": hakam, "generic": generic}
 snapshot: dict = {"projects": [], "updated": None, "loading": True}
 lock, last_seen, force = threading.Lock(), time.time(), threading.Event()
@@ -786,9 +844,15 @@ def collect() -> None:
 
     def one(p: dict) -> None:
         try:
-            results[p["id"]] = COLLECT.get(p.get("kind"), generic)(p, now)
+            card = COLLECT.get(p.get("kind"), generic)(p, now)
         except Exception as exc:
             results[p["id"]] = exc
+            return
+        try:
+            add_numbers(card, p)
+        except Exception:
+            pass                                # the numbers are extra: the card stands without them
+        results[p["id"]] = card
 
     for attempt in (1, 2):  # a card that failed gets one more try at once: this PC's line to GitHub drops often
         todo = [p for p in PROJECTS if not isinstance(results.get(p["id"]), dict)]
@@ -909,7 +973,8 @@ def report_text(title: str) -> str:
             continue
         out += ["", f"{DOT.get(p['health']['level'], chr(0x26AA))} <b>{esc(p['name'])}</b>: {esc(p['health']['text'])}"]
         out.append(" · ".join([f"Posted today: {len(p['posted'])}", f"yesterday: {p.get('yesterday', 0)}",
-                                 *(f"{esc(x['label'])}: {esc(x['value'])}" for x in p["stats"][2:])]))
+                                 *(f"{esc(x['label'])}: {esc(x['value'])}" + (f" ({esc(x['hint'])})" if x.get("hint") else "")
+                                   for x in p["stats"][2:])]))
         if p["posted"]:
             out.append(f"Last post {hm(p['posted'][0]['at'])}: {esc(short(p['posted'][0]['title']))}")
         rows = [i for i in p["issues"] if not i.get("info")] + [i for i in p["issues"] if i.get("info")]  # failures first

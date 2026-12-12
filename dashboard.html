@@ -74,6 +74,8 @@
   .tag { font: 700 10.5px/1 "JetBrains Mono", monospace; padding: 5px 7px; white-space: nowrap; }
   a.open { color: var(--link); text-decoration: none; font-weight: 800; font-size: 12px; }
   .empty { padding: 12px 9px; color: var(--mute); font-size: 12.5px; }
+  .spark { padding: 4px 8px 6px; color: var(--link); } .spark svg { display: block; width: 100%; height: 46px; }
+  .spark small { display: block; font-size: 11px; color: var(--mute); }
   .note { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; font-size: 12.5px; font-weight: 600; }
   .note i { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #f0a000; }
   .note.bad i { background: #e5202e; } .note.info i { background: var(--mute); } .note.info { color: var(--mute); font-weight: 500; }
@@ -246,7 +248,24 @@ function timeline(p) {
   return h;
 }
 
-const VIEW = {};      // which tab each card's lower box shows: "today" (default) or "works"
+const VIEW = {};      // which tab each card's lower box shows: "today" (default), "works" or "growth"
+
+// Followers over the last 30 days and this page's own numbers (never added up across pages)
+function growthView(g) {
+  const s = g.series || [], vals = s.map(x => x[1]), lo = Math.min(...vals), span = (Math.max(...vals) - lo) || 1;
+  const pts = s.map((x, i) => `${s.length > 1 ? (i / (s.length - 1) * 100).toFixed(1) : 50},${(38 - (x[1] - lo) / span * 34).toFixed(1)}`).join(" ");
+  const big = v => v == null ? "—" : Number(v).toLocaleString("en");
+  const sign = v => v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toLocaleString("en");
+  const row = (k, v, sub, tag) => `<div class="row"><div class="time num">${v}</div><div class="what"><b>${esc(k)}</b><span>${esc(sub)}</span></div>${
+    tag ? `<span class="tag ${tag[1]}">${esc(tag[0])}</span>` : "<span></span>"}</div>`;
+  const ins = g.reach_7d != null || g.views_7d != null;
+  return `<div class="spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none">${s.length > 1 ? `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ""}</svg>
+      <small>${s.length} day${s.length > 1 ? "s" : ""} of followers${s.length < 2 ? " · the line grows by one day each day" : ""}</small></div>`
+    + row("Followers", big(g.followers), `counted since ${g.since}`)
+    + row("Growth, 7 days", sign(g.d7), `1 day ${sign(g.d1)} · 30 days ${sign(g.d30)}`, g.d7 == null ? null : g.d7 >= 0 ? ["GROWING", "done"] : ["FALLING", "due"])
+    + row("Engagement", g.rate == null ? "—" : g.rate + "%", "likes and comments per post ÷ followers, last 14 days")
+    + row("Reach, 7 days", big(g.reach_7d), ins ? `views ${big(g.views_7d)} · accounts engaged ${big(g.engaged_7d)}` : "needs the token's insights permission");
+}
 document.addEventListener("click", async e => {
   const w = e.target.closest("button[data-wake]");
   if (w) {
@@ -275,12 +294,16 @@ function card(p) {
                  ...p.issues.map(i => `<div class="note ${i.info ? "info" : "bad"}"><i></i><span dir="auto">${i.at ? `${hm(i.at)} · ` : ""}${i.url ? `<a href="${esc(i.url)}" target="_blank">${esc(i.text)} ↗</a>` : esc(i.text)}${
                    i.why ? `<span class="why" title="${esc((i.step ? "Step: " + i.step + "\n" : "") + (i.raw || ""))}"><b>Why:</b> ${esc(i.why)}</span>` : ""}${
                    i.url && !i.info ? `<span class="why">${i.recovered ? "A later run worked, so posting carried on." : "No run has succeeded since."}</span>` : ""}</span></div>`)].join("");
-  const hasWorks = (p.works || []).length > 0, showWorks = hasWorks && VIEW[p.id] === "works";
+  const hasWorks = (p.works || []).length > 0, hasGrowth = !!p.growth;
+  const view = (VIEW[p.id] === "works" && hasWorks) || (VIEW[p.id] === "growth" && hasGrowth) ? VIEW[p.id] : "today";
   const works = (p.works || []).map((w, i) => `<div class="row">
       <div class="time num">♥ ${w.avg_likes}<small>per post</small></div>
-      <div class="what"><b>${i + 1}. ${esc(w.label)}</b><span>${w.posts} post${w.posts > 1 ? "s" : ""} · ${w.likes} likes · ${w.comments} comments in all</span></div>
+      <div class="what"><b dir="auto">${i + 1}. ${esc(w.label)}</b><span>${w.posts} post${w.posts > 1 ? "s" : ""} · ${w.likes} likes · ${w.comments} comments in all${w.avg_views != null ? ` · 👁 ${w.avg_views.toLocaleString("en")} per post` : ""}</span></div>
       <span class="tag ${i === 0 ? "done" : "maybe"}">💬 ${w.avg_comments}</span></div>`).join("");
-  const stats = p.stats.slice(0, 4).map(s => `<div class="stat ${s.bad ? "bad" : ""}"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
+  const tabs = [["today", "Today", true], ["works", "What works", hasWorks], ["growth", "Growth", hasGrowth]].filter(t => t[2]);
+  const boxNote = view === "works" ? esc(p.works_note) : view === "growth" ? (p.growth.read ? "read " + ago(p.growth.read) : "")
+                : p.posted.length + " posted" + (p.last_post ? " · last " + ago(p.last_post) : "");
+  const stats = p.stats.slice(0, 5).map(s => `<div class="stat ${s.bad ? "bad" : ""}"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
   const n = p.next, about = [p.handle, TAGLINE[p.id] || p.about].filter(Boolean).join(" · ");
   const skin = AVATAR[p.skin] ? p.skin : "plain";
   const initials = esc(p.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
@@ -294,10 +317,11 @@ function card(p) {
     <div class="line24">${timeline(p)}</div>
     <div class="cols">
       <div class="box"><h3>Coming up <em>${p.upcoming.length} in the next day</em></h3><div class="list">${up}</div></div>
-      <div class="box">${hasWorks ? `<h3><span class="tabs" data-id="${esc(p.id)}"><a data-tab="today" class="${showWorks ? "" : "on"}">Today</a><a data-tab="works" class="${showWorks ? "on" : ""}">What works</a></span>
-            <em>${showWorks ? esc(p.works_note) : p.posted.length + " posted" + (p.last_post ? " · last " + ago(p.last_post) : "")}</em></h3>`
-          : `<h3>Today <em>${p.posted.length} posted${p.last_post ? " · last " + ago(p.last_post) : ""}</em></h3>`}
-        <div class="list">${showWorks ? works : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
+      <div class="box">${tabs.length > 1 ? `<h3><span class="tabs" data-id="${esc(p.id)}">${tabs.map(t => `<a data-tab="${t[0]}" class="${t[0] === view ? "on" : ""}">${t[1]}</a>`).join("")}</span>
+            <em>${boxNote}</em></h3>`
+          : `<h3>Today <em>${boxNote}</em></h3>`}
+        <div class="list">${view === "works" ? works : view === "growth" ? growthView(p.growth)
+          : notes + posted + (!notes && !posted ? `<div class="empty">Nothing posted yet today, and nothing went wrong.</div>` : "")}</div></div>
     </div>
     <div class="foot">${p.ig ? `<a class="btn" href="${esc(p.ig)}" target="_blank">Instagram</a>` : ""}${ONLINE ? `<a class="btn" href="${esc(p.github.replace(/\/actions$/, "/actions/workflows/watch.yml"))}" target="_blank" title="Opens GitHub: press Run workflow there">Wake up ↗</a>`
               : `<button data-wake="${esc(p.id)}" title="Starts this page's watcher and posts whatever is due now">Wake up</button>`}<a class="btn" href="${esc(p.github)}" target="_blank">Runs</a></div>
