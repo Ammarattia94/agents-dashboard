@@ -8,7 +8,9 @@ Run:    python dashboard.py
 Build:  build.cmd   (makes "Agents Dashboard.exe" on the Desktop)
 Online: python dashboard.py --export site   (what the GitHub workflow runs every 10 minutes for the phone link)
 Report: python dashboard.py --telegram      (sends the status report on Telegram now; without the bot's details it only prints it)
-Clock:  python dashboard.py --watch 345     (what the Watch workflow runs: keeps the phone link fresh and sends the reports on time)
+Clock:  python dashboard.py --watch 345 --rebuild   (the Watch workflow here: starts the rebuild of the phone link every 10 minutes)
+        python dashboard.py --watch 345 --reports   (the "Dashboard report" workflow in the fantasyguru repo, which has the
+                                                     Telegram bot's details: sends the report at each time in REPORTS)
 """
 from __future__ import annotations
 
@@ -37,7 +39,7 @@ import yaml
 PORT = 8765
 OWNER = "Ammarattia94"
 DASH_REPO = "agents-dashboard"  # this project's own repo: the watcher starts its "Dashboard" workflow
-REPORTS = {"09:00": "Morning", "14:00": "Afternoon", "21:00": "Evening"}  # Cairo time: when the watcher sends the Telegram report
+REPORTS = {"09:00": "Morning", "14:00": "Afternoon", "21:00": "Evening"}  # Cairo time: when the Telegram report is sent
 CAIRO = ZoneInfo("Africa/Cairo")
 UTC = timezone.utc
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
@@ -917,35 +919,39 @@ def due_report(since: datetime, now: datetime) -> str | None:
     return next((name for t, name in times if max(since, now - timedelta(hours=3)) < t <= now), None)
 
 
-def watch(minutes: float) -> None:
-    """The clock of the online copy. GitHub's own schedule runs late or not at all, so this stays running (the Watch
-    workflow restarts it): every 10 minutes it starts a rebuild of the phone page, and at each time in REPORTS it
-    sends the Telegram report. A report missed while no watcher was running is sent late, up to three hours."""
+def watch(minutes: float, rebuild: bool, reports: bool) -> None:
+    """The clock. GitHub's own schedule runs late or not at all, so this stays running (a workflow restarts it).
+    rebuild: every 10 minutes it starts the rebuild of the phone page. The Watch workflow of this repo.
+    reports: at each time in REPORTS it sends the Telegram report. The "Dashboard report" workflow of the fantasyguru
+             repo, which has the bot's details. A report missed while nothing was running is sent late, up to three hours."""
     global TOKEN
     TOKEN = github_token()
     since = datetime.now(UTC)
-    try:  # carry on from where the watcher before this one stopped, so no report falls between the two
-        runs = gh(DASH_REPO, "actions/workflows/watch.yml/runs?per_page=20")["workflow_runs"]
-        ends = [ts(r["updated_at"]) for r in runs if r["status"] == "completed" and r["conclusion"] in ("success", "failure")]
-        if ends:
-            since = max(ends) - timedelta(seconds=30)
-    except Exception as exc:
-        print(f"could not read when the last watcher stopped ({type(exc).__name__}): starting from now")
-    can_send = bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
-    if not can_send:
+    can_send = reports and bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
+    if reports and not can_send:
         print("::warning::The TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets are not set in this repo: no report will be sent.")
-    print(f"watching for {minutes:.0f} minutes; reports due after {since.astimezone(CAIRO):%a %H:%M:%S} Cairo")
+    me = re.match(r"[^/]+/([^/]+)/\.github/workflows/([^@]+)@", os.environ.get("GITHUB_WORKFLOW_REF", ""))  # the workflow running this
+    if reports and me:
+        try:  # carry on from where the run before this one stopped, so no report falls between the two
+            runs = gh(me.group(1), f"actions/workflows/{me.group(2)}/runs?per_page=20")["workflow_runs"]
+            ends = [ts(r["updated_at"]) for r in runs if r["status"] == "completed" and r["conclusion"] in ("success", "failure")]
+            if ends:
+                since = max(ends) - timedelta(seconds=30)
+        except Exception as exc:
+            print(f"could not read when the last run stopped ({type(exc).__name__}): starting from now")
+    print(f"watching for {minutes:.0f} minutes" + (", starting a page rebuild every 10 minutes" if rebuild else "")
+          + (f", sending the reports due after {since.astimezone(CAIRO):%a %H:%M:%S} Cairo" if can_send else ""))
     stop, next_build, last_try = time.time() + minutes * 60, 0.0, 0.0
     while True:
         now = datetime.now(UTC)
-        if time.time() >= next_build:
+        if rebuild and time.time() >= next_build:
             next_build = time.time() + 600
             try:
                 start_workflow(DASH_REPO, "dashboard.yml")
             except Exception as exc:
                 print(f"{now:%H:%M} could not start the page rebuild: {type(exc).__name__}: {exc}")
-        name = due_report(since, now)
-        if name and can_send and time.time() - last_try >= 300:  # a failed send is tried again every 5 minutes
+        name = due_report(since, now) if can_send else None
+        if name and time.time() - last_try >= 300:  # a failed send is tried again every 5 minutes
             last_try = time.time()
             try:
                 if send_report(f"{name} report"):
@@ -964,7 +970,7 @@ def main() -> None:
     if "--telegram" in sys.argv:
         sys.exit(0 if send_report("Status report") else 1)
     if "--watch" in sys.argv:
-        watch(float(sys.argv[sys.argv.index("--watch") + 1]))
+        watch(float(sys.argv[sys.argv.index("--watch") + 1]), "--rebuild" in sys.argv, "--reports" in sys.argv)
         return
     with socket.socket() as s:
         if s.connect_ex(("127.0.0.1", PORT)) == 0:  # already running: just show the window
