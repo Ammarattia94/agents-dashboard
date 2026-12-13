@@ -792,6 +792,21 @@ def hakam(p: dict, now: datetime) -> dict:
 
 # ---------------------------------------------------------------- server
 
+RESERVE = 14
+
+
+def available_films(repo):
+    tree = gh(repo, "git/trees/main?recursive=1", 300)
+    if tree.get("truncated"):
+        raise ValueError("Incomplete file list")
+    paths = {f["path"] for f in tree["tree"] if f["type"] == "blob"}
+    return {r["tag_name"] for r in gh(repo, "releases?per_page=100", 300)
+            if not r.get("draft") and any(a["name"].endswith(".mp4") and a.get("size", 0) > 0
+                                          for a in r.get("assets", []))
+            and {f"posts/{r['tag_name']}/instagram.txt", f"posts/{r['tag_name']}/youtube.json",
+                 f"covers/{r['tag_name']}.jpg"} <= paths}
+
+
 def toon(p: dict, now: datetime) -> dict:
     """Toon Ammar: its posts from the toonammar repo (state/posted.json), plus the setup steps still open
     (PROJECTS "setup") until the daily job runs on its own."""
@@ -807,10 +822,10 @@ def toon(p: dict, now: datetime) -> dict:
     posted = [{"at": x["at"], "title": x.get("title") or x.get("id", "Film"), "sub": "film", "url": x.get("permalink", "")}
               for x in posts if x.get("at")]
     # the line-up (config.yaml "lineup"): one legend a day; ready = its film's release exists in the repo
-    upcoming, ready_n = [], 0
+    upcoming, ready_n, known = [], 0, False
     try:
         lu = (yaml.safe_load(repo_file(repo, "config.yaml", 300)) or {}).get("lineup") or {}
-        ready = {r["tag_name"] for r in gh(repo, "releases?per_page=100", 300)}
+        ready = available_films(repo)
         done = {x.get("id") for x in posts}
         day = max(datetime.fromisoformat(str(lu.get("start"))).date(), now.astimezone(CAIRO).date())
         if any(ts(x.get("at")) and ts(x["at"]).astimezone(CAIRO).date() == day for x in posts):
@@ -820,12 +835,14 @@ def toon(p: dict, now: datetime) -> dict:
                 continue
             ok = lg["slug"] in ready
             ready_n += ok
+            done.add(lg["slug"])
             at = at_local(day, lu.get("time", "18:00"))
             upcoming.append({"at": iso(at), "label": lg["name"], "state": "due" if at < now else "soon",
                              "note": "film ready" if ok else "film still to make (fact-check, script, film)"})
             day += timedelta(days=1)
+        known = True
     except Exception:
-        pass
+        upcoming = []
     # the daily job runs in the hakam repo ("Toon Ammar daily"): today's failed runs, and whether one is running
     failed, running, last_failed = [], False, False
     try:
@@ -846,24 +863,30 @@ def toon(p: dict, now: datetime) -> dict:
     wait_ok, making = len(st.get("waiting_ok", [])), len(st.get("approved", []))
     for pr in st.get("problems", []):
         warn.append({"level": "warn", "text": f"Story {pr['slug']} could not be made yet (the PC tries again)"})
-    if ready_n + making < 7 and wait_ok:
-        warn.append({"level": "info", "text": f"{wait_ok} stories written, waiting for the fact-check (then approved automatically)"})
-    elif ready_n + making < 7:
-        warn.append({"level": "warn", "text": f"Only {ready_n + making} days of films left: time to write the next stories"})
+    if not known:
+        warn.insert(0, {"level": "warn", "text": "Could not verify the film reserve. Check the lineup and releases."})
+    elif ready_n < RESERVE:
+        warn.insert(0, {"level": "bad" if ready_n <= 2 else "warn",
+                        "text": f"{ready_n} of {RESERVE} days ready. Finish {RESERVE-ready_n} more films. "
+                                f"{making} in production, {wait_ok} awaiting checks or animation."})
     if st.get("updated") and (now - datetime.fromisoformat(st["updated"])).days >= 3:
         warn.append({"level": "warn", "text": "The PC has not made films for 3+ days (is it on?)"})
     if last_failed:
         warn.insert(0, {"level": "bad", "text": f"The last daily run failed ({len(failed)} failed today); the watcher tries again every 30 min"})
     facts = {"warnings": warn, "failed": failed, "last_failed": last_failed, "running": running}
     card = finish({**p}, now, facts, posted, upcoming, [], [], [{"label": "Films posted", "value": str(len(posts))},
-                                                                  {"label": "Films ready", "value": str(ready_n),
-                                                                   "bad": ready_n == 0},
+                                                                  {"label": "Films ready", "value": f"{ready_n}/{RESERVE}" if known else "?",
+                                                                   "bad": known and ready_n < RESERVE},
                                                                   {"label": "Being made", "value": str(making)},
                                                                   {"label": "Being checked", "value": str(wait_ok)}], None)
     first = ("Films ready", "Being made", "Being checked", "Failed runs")   # the card shows 4
     card["stats"] = sorted(card["stats"], key=lambda x: first.index(x["label"]) if x["label"] in first else 9)
     if last_failed:
         card["health"] = {"level": "bad", "text": "Daily post failed"}
+    elif not known:
+        card["health"] = {"level": "warn", "text": "Reserve unverified"}
+    elif ready_n < RESERVE:
+        card["health"] = {"level": "bad" if ready_n <= 2 else "warn", "text": f"{RESERVE-ready_n} films short of reserve"}
     elif left:
         card["health"] = {"level": "warn", "text": f"Setting up: {len(left)} steps left"}
     card["github"] = "https://github.com/Ammarattia94/7akamelahawy/actions/workflows/toon.yml"
@@ -909,6 +932,22 @@ def youtube_card(p: dict, now: datetime) -> dict:
     today = now.astimezone(CAIRO).date()
     is_today = lambda at: bool(ts(at)) and ts(at).astimezone(CAIRO).date() == today
     notes = []
+    # Compare Friday upload records to the recent public channel feed through Sunday.
+    weekly_warning = False
+    if today.weekday() >= 4 and today.isoformat() >= "2026-12-18":
+        friday = (today - timedelta(days=today.weekday()-4)).isoformat()
+        try:
+            records = json.loads(repo_file("7akamelahawy", "state/weekly.json", 180))
+        except Exception:
+            records = {}
+        public = {v["url"].split("v=")[-1].split("&")[0] for v in feed.get("videos", [])}
+        for kind, label in (("hakam", "Hakam"), ("toon", "Toon Ammar")):
+            vid = records.get(kind, {}).get(friday, {}).get("youtube")
+            confirmed = bool(vid and vid in public)
+            status = "in public feed" if confirmed else "upload recorded, visibility unconfirmed" if vid else "upload unconfirmed"
+            late = not confirmed and (today.weekday() > 4 or now.astimezone(CAIRO).hour >= 23)
+            weekly_warning |= late
+            notes.append({"level": "warn" if late else "info", "text": f"{label} weekly {friday} · {status}"})
     # did today's posts reach YouTube?
     for name, repo in (("حكم القهاوي", "7akamelahawy"), ("Toon Ammar", "toonammar")):
         try:
@@ -918,6 +957,8 @@ def youtube_card(p: dict, now: datetime) -> dict:
         on = sum(1 for x in posts if x.get("youtube"))
         if not posts:
             notes.append({"level": "info", "text": f"{name}: nothing posted yet today"})
+        elif today.weekday() == 4 and on < len(posts):
+            notes.append({"level": "info", "text": f"{name} · {on}/{len(posts)} daily uploads. Friday gives weekly videos priority."})
         elif on == len(posts):
             notes.append({"level": "info", "text": f"{name}: today's post is on YouTube" if on == 1 else
                           f"{name}: all {len(posts)} of today's posts are on YouTube"})
@@ -948,7 +989,8 @@ def youtube_card(p: dict, now: datetime) -> dict:
     card["stats"] = [s for s in card["stats"] if s["label"] not in ("Posted today", "Failed runs")]
     card.update(ig=feed["url"], github="", link_label="YouTube")
     bad_post = any(w["level"] == "warn" and "on YouTube; not yet" in w["text"] for w in notes)
-    card["health"] = ({"level": "warn", "text": "A post did not reach YouTube"} if bad_post else
+    card["health"] = ({"level": "warn", "text": "Weekly publication unconfirmed"} if weekly_warning else
+                      {"level": "warn", "text": "A post did not reach YouTube"} if bad_post else
                       {"level": "warn", "text": "Waiting for the YouTube sign-in"} if ch.get("error") or not ch else
                       {"level": "ok", "text": "All good"})
     return card
