@@ -69,7 +69,7 @@ PROJECTS = [
                (True, "Repo 'toonammar': post history, covers, films; YouTube upload through the channel login"),
                (True, "YouTube sign-in: films go to the «حكاوي عمار» playlist"),
                (True, "Story engine (episode file -> film) + fact-check per story"),
-               (True, "Daily post job at 20:00 Cairo (hakam repo 'Toon Ammar daily', watcher + alerts)")]},
+               (True, "Daily post job at 18:00 Cairo (hakam repo 'Toon Ammar daily', watcher + alerts)")]},
     {"id": "yt", "kind": "youtube", "skin": "plain", "name": "YouTube · حكاوي عمار", "repo": "7akamelahawy",
      "accent": "#ff0033", "accent2": "#282828", "about": "One channel: hakam Shorts + Toon Ammar films, each in its playlist"},
 ]
@@ -820,7 +820,7 @@ def toon(p: dict, now: datetime) -> dict:
                 continue
             ok = lg["slug"] in ready
             ready_n += ok
-            at = at_local(day, lu.get("time", "20:00"))
+            at = at_local(day, lu.get("time", "18:00"))
             upcoming.append({"at": iso(at), "label": lg["name"], "state": "due" if at < now else "soon",
                              "note": "film ready" if ok else "film still to make (fact-check, script, film)"})
             day += timedelta(days=1)
