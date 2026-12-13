@@ -37,6 +37,8 @@ jobs:
         env:
           DASH_TOKEN: ${{ github.token }}
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}   # set: the page asks for it; unset: open page
+      # The Content Factory page: a static page that reads data.json and GitHub Actions live in the browser
+      - run: cp factory.html site/ && cp -r factory-assets site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
