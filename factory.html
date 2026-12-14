@@ -27,13 +27,14 @@ a{color:inherit}
 @keyframes blink{50%{opacity:.35}} @keyframes pulse{50%{opacity:.5}}
 
 /* ── the one banner: حكاوي عمار | AMMAR'S TALES + everything ── */
-.banner{display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:10px;border:2px solid #1b1208;
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:12px 18px;border-radius:10px;border:2px solid #1b1208;
   background:linear-gradient(90deg,var(--teal),#1b1208);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px #0008}
-.banner .logo{width:62px;height:62px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);flex:none}
+.banner > .logo{width:62px;height:62px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);flex:none}
 .bname{font:400 32px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:var(--cream);text-shadow:2px 3px 0 var(--teal);white-space:nowrap}
 .bname .ar{font:700 30px/1 "Aref Ruqaa","Cairo",serif} .bname .sep{color:var(--gold);margin:0 6px}
 .bsub{font:700 11px Arial,sans-serif;letter-spacing:.22em;color:var(--gold);margin-top:6px;white-space:nowrap}
 .bsub b{color:var(--cream)}
+#row-yt{flex:1 0 100%;min-width:0;text-shadow:none}
 .banner .sp{flex:1}
 .chip{background:#ffffff0d;border:1.5px solid #ffc15c66;border-radius:8px;padding:6px 12px;text-align:center;min-width:96px}
 .chip .v{font:400 26px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:var(--cream)}
@@ -66,7 +67,9 @@ a{color:inherit}
 .factory .cap{text-align:center;font-size:10.5px;letter-spacing:.16em;color:var(--mute);margin-top:6px;text-transform:uppercase}
 .sec{font:700 10.5px var(--tech);letter-spacing:.2em;color:var(--mute);margin:16px 0 6px;text-transform:uppercase}
 .inp{display:flex;align-items:center;gap:9px;padding:6px 8px;border:1px solid var(--line);background:#0e1317;border-radius:6px;margin-bottom:5px}
-.inp svg{width:18px;height:18px;color:#a9b4bf;flex:none}
+.sources{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.sources img{display:block;width:38px;height:38px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
+.inp .dots{flex-wrap:wrap;max-width:55px}
 .inp b{display:block;font-size:12.5px} .inp small{display:block;font-size:10.5px;color:var(--mute)}
 .inp .dots{margin-left:auto;display:flex;gap:3px}
 .inp .dots i{width:8px;height:8px;border-radius:50%;display:block}
@@ -77,7 +80,7 @@ a{color:inherit}
 .guard{margin-top:10px;text-align:center;font:600 11px var(--tech);letter-spacing:.12em;color:#a9b4bf;border:1px dashed #3a4654;border-radius:5px;padding:6px;text-transform:uppercase}
 .nextlist .r{display:flex;gap:8px;align-items:center;font-size:12px;line-height:1.75;white-space:nowrap;overflow:hidden}
 .nextlist time{font-family:var(--mono);color:#a9b4bf;flex:none}
-.channel-logo{width:26px;height:26px;object-fit:cover;border-radius:50%;flex:none;vertical-align:middle}
+.nextlist i{width:8px;height:8px;border-radius:50%;flex:none}
 .nextlist span{overflow:hidden;text-overflow:ellipsis}
 
 .rows{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -108,8 +111,8 @@ a{color:inherit}
 
 /* brand cards: each page in its own identity */
 .brand{display:flex;flex-direction:column;gap:7px;padding:10px 12px}
-.brand .top{display:flex;justify-content:center;align-items:center;gap:10px}
-.brand .logo{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff}
+.brand .top{display:flex;align-items:center;gap:10px}
+.brand .logo{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff}
 .brand .nm{font-size:20px;line-height:1.05}
 .brand .hd{font:600 11px var(--mono);opacity:.8;margin-top:2px}
 .brand .tag{display:inline-flex;gap:6px;align-items:center;font:700 11px var(--tech);padding:3px 9px;border-radius:999px;align-self:flex-start;max-width:100%}
@@ -193,7 +196,7 @@ a{color:inherit}
   .step::after,.brand::after{display:none}
   .banner{flex-wrap:wrap} .tower{grid-template-columns:1fr 1fr}
 }
-@media (max-width:640px){ .row{grid-template-columns:1fr} .factory .ins{grid-template-columns:1fr 1fr} .tower{grid-template-columns:1fr} }
+@media (max-width:640px){ .bsub{white-space:normal;line-height:1.6}.bname{white-space:normal;font-size:23px}.bname .ar{display:block;font-size:25px}.bname .sep{display:none}.howto .leg{flex-wrap:wrap}.wrap{padding:10px}.row>*{min-width:0}.row{grid-template-columns:1fr} .factory .ins{grid-template-columns:1fr 1fr} .tower{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important} }
 </style>
 </head>
@@ -211,6 +214,7 @@ a{color:inherit}
   <div class="chip"><div class="v" id="h-clock">--:--</div><div class="k">Cairo time</div></div>
   <div class="chip health"><div class="v"><span class="lamp" id="h-lamp"></span><span id="h-htext">loading…</span></div><div class="k">Factory health</div></div>
   <div class="sync" id="sync">connecting…</div>
+  <div class="row" id="row-yt"></div>
 </header>
 
 <div class="howto">
@@ -243,7 +247,7 @@ a{color:inherit}
     <div class="row" id="row-pp"></div>
     <div class="row" id="row-hk"></div>
     <div class="row" id="row-ta"></div>
-    <div class="row" id="row-yt"></div>
+
   </div>
 </section>
 
@@ -374,14 +378,10 @@ const ICP = {
 };
 const plat = (k, title, sub, url, id) => `<a class="pl ${k}" ${id ? `id="${id}"` : ""} href="${esc(url || "#")}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICP[k]}</svg><div>${title}<small>${sub}</small></div></a>`;
 
-function channelLogo(id) {
-  if (!Object.hasOwn(LOGO, id)) return esc(PNAME(id) || id);
-  return `<img class="channel-logo" src="${LOGO[id]}" alt="${esc(NAMES[id])}" title="${esc(NAMES[id])}">`;
-}
-function brandCard(id, p, handle, nums) {
+function brandCard(id, p, nameHtml, handle, nums) {
   const nx = (p?.upcoming || []).find(u => new Date(u.at) > Date.now() - 3 * 3600e3), last = (p?.posted || [])[0];
   return `<div class="cell brand b-${id}">
-    <div class="top"><img class="logo" src="${LOGO[id]}" alt="${esc(NAMES[id])} logo" title="${esc(NAMES[id])}"><div class="hd">${esc(handle)}</div></div>
+    <div class="top"><img class="logo" src="${LOGO[id]}" alt="${esc(NAMES[id])} logo"><div><div class="nm">${nameHtml}</div><div class="hd">${esc(handle)}</div></div></div>
     <span class="tag"><span class="lamp ${hl(p?.health?.level)}"></span><span>${esc(p?.health?.text || (S.data ? "no report" : "loading…"))}</span></span>
     <div class="nums">${nums.map(([k, v]) => `<div><b>${esc(v ?? "—")}</b><small>${esc(k)}</small></div>`).join("")}</div>
     <div class="nl">Next: ${nx ? `<time>${whenS(nx.at)}</time> ${esc(nx.label)}` : "—"}</div>
@@ -396,7 +396,7 @@ const watchOn = repo => wfState(repo, ["watch.yml"]).c === "run";
 function rowFG() {
   const p = P("fg"), r = wfState(REPOS.fg, MAINWF.fg), dl = (p?.stats || []).find(s => /deadline/i.test(s.label));
   const look = (p?.posted?.[0]?.sub || "").match(/(\w+) look/);
-  $("#row-fg").innerHTML = brandCard("fg", p, "@fantasy_guru94", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["failed", stat(p, "Failed runs")]]) +
+  $("#row-fg").innerHTML = brandCard("fg", p, "FANTASY GURU", "@fantasy_guru94", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["failed", stat(p, "Failed runs")]]) +
     step("fg", {t: "By the clock", d: "A watcher checks every 10 min: daily slots + FPL deadlines (Cairo time).", lamp: watchOn(REPOS.fg) ? "ok" : "", lv: dl ? `${dl.label}: ${dl.value}` : ""}) +
     step("fg", {t: "FPL picture posts", d: "Reads the official FPL data and draws prices, injuries, captains, round-ups… in 5 looks.", lamp: r.c, lv: look ? `last look: ${look[1]}` : r.text}) +
     step("fg", {t: "Spacing rules", d: "Keeps a gap between posts, quiet hours, no buy advice while matches are live.", lamp: "ok", lv: "gate open"}) +
@@ -405,7 +405,7 @@ function rowFG() {
 }
 function rowPP() {
   const p = P("pp"), r = wfState(REPOS.pp, MAINWF.pp), live = (p?.upcoming || []).filter(u => u.state === "live");
-  $("#row-pp").innerHTML = brandCard("pp", p, "@pitchpulse_1994", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["live now", stat(p, "Live now")]]) +
+  $("#row-pp").innerHTML = brandCard("pp", p, "PITCH PULSE", "@pitchpulse_1994", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["live now", stat(p, "Live now")]]) +
     step("pp", {t: "When a match moves", d: "Half-time and full-time of every big match, plus the day's fixtures.", lamp: live.length ? "run" : (watchOn(REPOS.pp) ? "ok" : ""), lv: live.length ? live.map(u => `${u.label} ${u.note.split("·").pop().trim()}`).join(" · ") : "no match live"}) +
     step("pp", {t: "Score card", d: "ESPN + FPL numbers into a navy card; Claude writes the caption from the reports.", lamp: r.c, lv: r.text}) +
     step("pp", {t: "Retry valve", d: "If FPL or ESPN refuse, it tries 4 times, then again 3 min later.", lamp: r.c === "bad" ? "bad" : "ok", lv: r.c === "bad" ? "retrying" : "open"}) +
@@ -418,24 +418,24 @@ function rowHK() {
   const nxH = p?.next && dayKey(p.next.at) === today() ? +hm(p.next.at).slice(0, 2) : null;
   const slots = [10, 13, 16, 19, 22].map(h => `<b class="${hrs.some(x => x >= h && x < h + 2) ? "done" : h === nxH ? "nx" : ""}">${h}</b>`).join("");
   const skipped = (p?.issues || []).find(i => /skipped/i.test(i.text));
-  $("#row-hk").innerHTML = brandCard("hk", p, "@7akamelahawy", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["in queue", stat(p, "In queue")]]) +
+  $("#row-hk").innerHTML = brandCard("hk", p, "حكم القهاوي", "@7akamelahawy", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["in queue", stat(p, "In queue")]]) +
     step("hk", {t: "5 slots a day", d: "Posts at 10 · 13 · 16 · 19 · 22 Cairo. The PC refills the queue every 6 h.", lamp: watchOn(REPOS.hk) ? "ok" : "", x: `<div class="slots">${slots}</div>`}) +
     step("hk", {t: "Quiz reels", d: "Transfermarkt careers and values into 5 games: من اللاعب؟ · أغلى ولا أرخص؟ · مين الغريب؟ · خمّن النادي · صح ولا غلط؟", lamp: q > 0 ? "ok" : "bad", lv: `${q} reels ready`,
       x: `<div class="gauge"><i style="width:${Math.min(100, q / 20 * 100)}%;background:${q >= 10 ? "#2fd27a" : q > 0 ? "#f2a900" : "#ff4d4d"}"></i></div>`}) +
     step("hk", {t: "Quality check", d: "Players with weak data are dropped before the reel is made.", lamp: skipped ? "warn" : "ok", lv: skipped ? skipped.text : "all clean"}) +
     step("hk", {t: "Reel + Short", d: "Instagram Reel, and the same reel to YouTube as a Short.", lamp: r.c, lv: r.text}) +
-    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "Short ↓ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-hk"));
+    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "Short ↑ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-hk"));
 }
 function rowTA() {
   const p = P("ta"), r = wfState(REPOS.ta, MAINWF.ta), ready = stat(p, "Films ready") || "—";
   const rN = num(String(ready).split("/")[0]), rCap = num(String(ready).split("/")[1]) || 14;
-  $("#row-ta").innerHTML = brandCard("ta", p, "@toonammar", [["ready", ready], ["checking", stat(p, "Being checked")], ["posted", stat(p, "Films posted")]]) +
+  $("#row-ta").innerHTML = brandCard("ta", p, "TOON AMMAR", "@toonammar", [["ready", ready], ["checking", stat(p, "Being checked")], ["posted", stat(p, "Films posted")]]) +
     step("ta", {t: "Every day 18:00", d: "One film a day. The PC autopilot works every 6 h to keep films ready.", lamp: "ok", lv: p?.next ? `next: ${p.next.label}` : ""}) +
     step("ta", {t: "Cartoon film", d: "Claude writes the true story, Codex paints the sets, a voice narrates, the engine animates.", lamp: num(stat(p, "Being made")) ? "run" : "ok", lv: `${stat(p, "Being made") ?? "—"} being made`}) +
     step("ta", {t: "Fact-check", d: "Fresh agents open every source link; only a VERIFIED story is made.", lamp: rN >= 7 ? "ok" : rN > 0 ? "warn" : "bad", lv: `${ready} days of films ready`,
       x: `<div class="gauge"><i style="width:${Math.min(100, rN / rCap * 100)}%;background:${rN >= 7 ? "#2fd27a" : rN > 0 ? "#ffd23f" : "#ff4d4d"}"></i></div>`}) +
     step("ta", {t: "Reel + film", d: "Instagram Reel, and the film to the YouTube playlist.", lamp: r.c, lv: r.text}) +
-    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "film ↓ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-ta"));
+    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "film ↑ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-ta"));
 }
 function rowYT() {
   const p = P("yt"), up = num(stat(p, "Uploaded today")), wk = wfState(REPOS.yt, MAINWF.yt);
@@ -443,7 +443,7 @@ function rowYT() {
   const films = posted.filter(x => !/#shorts/i.test(x.title) && dayKey(x.at) === today()).length;
   const fri = nextFriday(), hrs = Math.round((fri - Date.now()) / 3600e3), used = up * UNITS_PER_UPLOAD, f = used / 10000;
   const notyet = (p?.warnings || []).find(w => w.level === "warn" || w.level === "bad");
-  $("#row-yt").innerHTML = brandCard("yt", p, "YouTube · @7akamelahawy", [["subs", stat(p, "Subscribers")], ["views", stat(p, "Channel views")], ["uploads", up]]) +
+  $("#row-yt").innerHTML = brandCard("yt", p, `<span class="ar">حكاوي عمار</span> | AMMAR'S TALES`, "YouTube · @7akamelahawy", [["subs", stat(p, "Subscribers")], ["views", stat(p, "Channel views")], ["uploads", up]]) +
     step("yt", {t: "Gets the uploads", d: "Shorts from حكم القهاوي and the daily film from Toon Ammar arrive here (red lines).", lamp: notyet ? "warn" : "ok", lv: notyet ? notyet.text : `today: ${shorts} Shorts · ${films} film`}) +
     step("yt", {t: "Friday long videos", d: "Every Friday two 4K videos: «اختبار الأسبوع» quiz + the Toon storybook.", lamp: wk.c, lv: `in ${hrs >= 24 ? Math.floor(hrs / 24) + "d " + (hrs % 24) + "h" : hrs + "h"} · Fri ${hm(fri)}`}) +
     step("yt", {t: "Daily upload limit", d: "YouTube allows about 6 uploads a day (est.); resets 10:00 Cairo.", lamp: f > .9 ? "warn" : "ok", lv: `${used.toLocaleString()} / 10,000 units`,
@@ -461,7 +461,7 @@ function renderFactory() {
   $("#c-fail").textContent = S.data ? fails : "—"; $("#c-failbox").classList.toggle("bad", fails > 0);
   const nx = ps.flatMap(p => (p.upcoming || []).filter(u => u.state !== "live" && new Date(u.at) > Date.now()).map(u => ({...u, id: p.id})))
     .sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 5);
-  $("#c-next").innerHTML = nx.map(u => `<div class="r">${channelLogo(u.id)}<time>${whenS(u.at)}</time><span>${esc(u.label)}</span></div>`).join("") || '<div class="r" style="color:var(--mute)">nothing scheduled</div>';
+  $("#c-next").innerHTML = nx.map(u => `<div class="r"><i style="background:${BRAND[u.id]}"></i><time>${whenS(u.at)}</time><span>${esc(NAMES[u.id])} · ${esc(u.label)}</span></div>`).join("") || '<div class="r" style="color:var(--mute)">nothing scheduled</div>';
   // banner
   const shipped = ps.filter(p => p.id !== "yt").reduce((a, p) => a + num(stat(p, "Posted today")), 0) + num(stat(P("yt"), "Uploaded today"));
   $("#h-out").textContent = S.data ? shipped : "—";
@@ -469,8 +469,10 @@ function renderFactory() {
   $("#h-lamp").className = "lamp " + hl(worst);
   $("#h-htext").textContent = !ps.length ? "loading…" : worst === "ok" ? "All lines running" : ps.filter(p => p.health?.level === worst).map(p => `${NAMES[p.id]}: ${p.health.text}`).join(" · ");
 }
+const inputs = {fpl:["fpl"],espn:["espn"],rss:["bbc","sky","espn"],tm:["tm"],fact:["wiki","wd","sdb"],cl:["claude"],cx:["codex"],vo:["hf","ms"],clk:["gh"]};
+const sourceNames = {fpl:"FPL",espn:"ESPN",bbc:"BBC",sky:"Sky Sports",tm:"Transfermarkt",wiki:"Wikipedia",wd:"Wikidata",sdb:"TheSportsDB",claude:"Claude",codex:"OpenAI Codex",hf:"Hugging Face",ms:"Microsoft",gh:"GitHub"};
 function renderIns() {
-  $("#ins").innerHTML = HOPPERS.map(h => `<div class="inp">${svgI(h.ic, "")}<div><b>${h.t}</b><small>${h.s}</small></div>
+  $("#ins").innerHTML = HOPPERS.map(h => `<div class="inp"><div class="sources">${inputs[h.k].map(k => `<img src="factory-assets/in/${k}.png" alt="${sourceNames[k]}" title="${sourceNames[k]} · ${esc(h.s)}">`).join("")}</div>
     <div class="dots">${h.to.map(t => `<i style="background:${BRAND[t]}" title="used by ${esc(NAMES[t])}"></i>`).join("")}</div></div>`).join("");
 }
 function nextReport() {
@@ -493,7 +495,7 @@ function renderTower() {
     <div class="tw"><span class="lamp ok"></span><div><b>Telegram reports</b><small>09:00 · 14:00 · 21:00 Cairo + instant alerts</small><div class="v">next at ${rep ? hm(rep) : "—"} (${rep ? ago(rep) : "—"})</div></div></div>
     <div class="tw"><span class="lamp ${anyBad ? "bad" : anyWarn ? "warn" : "ok"}"></span><div><b>Retry ladder</b><small>2 → 5 → 10 min, then hourly</small><div class="v">${alarms.length ? alarms.length + " alert" + (alarms.length > 1 ? "s" : "") : "nothing to retry"}</div></div></div>
     <div class="tw" style="display:block"><b>Alarm board</b><div class="alarms">${alarms.length ? alarms.map(([id, l, t]) =>
-      `<div><span class="lamp ${l === "info" ? "" : hl(l)}" style="margin-top:5px"></span>${channelLogo(id)}<span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
+      `<div><span class="lamp ${l === "info" ? "" : hl(l)}" style="margin-top:5px"></span><span class="who" style="color:${BRAND[id]}">${esc(NAMES[id])}</span><span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
 }
 
 /* wires: factory → every row (cyan), and حكم القهاوي / Toon Ammar → YouTube (red) */
@@ -502,15 +504,11 @@ function drawWires() {
   if (getComputedStyle(svg).display === "none") return;
   const B = board.getBoundingClientRect();
   const R = el => { const r = el.getBoundingClientRect(); return {l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top, cy: (r.top + r.bottom) / 2 - B.top}; };
-  const f = R($("#factory")), bus = f.r + 24, rows = ["fg", "pp", "hk", "ta", "yt"].map(id => R($("#row-" + id)));
+  const f = R($("#factory")), bus = f.r + 24, rows = ["fg", "pp", "hk", "ta"].map(id => R($("#row-" + id)));
   const d = [], red = [];
-  d.push(`M${f.r} ${rows[0].cy} H${bus}`); d.push(`M${f.r} ${rows[4].cy} H${bus}`);
-  d.push(`M${bus} ${rows[0].cy} V${rows[4].cy}`);
+  d.push(`M${f.r} ${rows[0].cy} H${bus}`); d.push(`M${f.r} ${rows[3].cy} H${bus}`);
+  d.push(`M${bus} ${rows[0].cy} V${rows[3].cy}`);
   for (const r of rows) d.push(`M${bus} ${r.cy} H${r.l - 2}`);
-  const yin = R($("#pl-ytin")), gx1 = Math.max(R($("#pl-hk")).r, yin.r) + 16, gx2 = gx1 + 12;
-  const h = R($("#pl-hk")), t = R($("#pl-ta"));
-  red.push(`M${h.r} ${h.cy} H${gx2} V${yin.cy - 6} H${yin.r}`);
-  red.push(`M${t.r} ${t.cy} H${gx1} V${yin.cy + 6} H${yin.r}`);
   svg.setAttribute("viewBox", `0 0 ${B.width} ${B.height}`); svg.setAttribute("width", B.width); svg.setAttribute("height", B.height);
   svg.innerHTML = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb6d9"/></marker>
       <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4d6d"/></marker></defs>` +
