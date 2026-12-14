@@ -66,13 +66,14 @@ a{color:inherit}
 .factory h2{margin:0;text-align:center;font:700 22px/1.05 var(--tech);letter-spacing:.2em}
 .factory .cap{text-align:center;font-size:10.5px;letter-spacing:.16em;color:var(--mute);margin-top:6px;text-transform:uppercase}
 .sec{font:700 10.5px var(--tech);letter-spacing:.2em;color:var(--mute);margin:16px 0 6px;text-transform:uppercase}
-.inp{display:flex;align-items:center;gap:9px;padding:6px 8px;border:1px solid var(--line);background:#0e1317;border-radius:6px;margin-bottom:5px}
-.sources{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
-.sources img{display:block;width:38px;height:38px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
-.inp .dots{flex-wrap:wrap;max-width:55px}
-.inp b{display:block;font-size:12.5px} .inp small{display:block;font-size:10.5px;color:var(--mute)}
-.inp .dots{margin-left:auto;display:flex;gap:3px}
-.inp .dots i{width:8px;height:8px;border-radius:50%;display:block}
+.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sources img{display:block;width:100%;max-width:56px;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:10px;padding:5px}
+.factory h3{font:700 15px var(--tech);margin:20px 0 10px;border-top:1px solid var(--line);padding-top:14px}
+.agent{padding:12px;background:#0e1317;border:1px solid var(--line);border-radius:10px}
+.agent .ai-line img{width:32px;height:32px}
+.agent .ai-line:first-child{font-size:16px}
+.agent .meter{margin-top:12px}
+@media(min-width:641px) and (max-width:1400px){#sports{grid-template-columns:repeat(8,1fr)}.factory #ai-usage{grid-template-columns:1fr 1fr}}
 .fstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .fs{background:#0b0f13;border:1px solid var(--line);border-radius:6px;text-align:center;padding:7px 4px}
 .fs .v{font:700 20px/1 var(--mono)} .fs .k{font-size:9.5px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
@@ -189,14 +190,14 @@ a{color:inherit}
 
 @media (max-width:1400px){
   .board{grid-template-columns:1fr;gap:16px} #wires{display:none}
-  .factory .ins{display:grid;grid-template-columns:repeat(3,1fr);gap:5px} .inp{margin:0}
+
   .colhead{display:none}
   .row{grid-template-columns:1fr 1fr;gap:10px}
   .row .brand{grid-column:1/-1} .row .out{grid-column:1/-1;flex-direction:row}
   .step::after,.brand::after{display:none}
   .banner{flex-wrap:wrap} .tower{grid-template-columns:1fr 1fr}
 }
-@media (max-width:640px){ .bsub{white-space:normal;line-height:1.6}.bname{white-space:normal;font-size:23px}.bname .ar{display:block;font-size:25px}.bname .sep{display:none}.howto .leg{flex-wrap:wrap}.wrap{padding:10px}.row>*{min-width:0}.row{grid-template-columns:1fr} .factory .ins{grid-template-columns:1fr 1fr} .tower{grid-template-columns:1fr} }
+@media (max-width:640px){ .bsub{white-space:normal;line-height:1.6}.bname{white-space:normal;font-size:23px}.bname .ar{display:block;font-size:25px}.bname .sep{display:none}.howto .leg{flex-wrap:wrap}.wrap{padding:10px}.row>*{min-width:0}.row{grid-template-columns:1fr}  .tower{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important} }
 #ai-usage{display:grid;gap:12px;margin:10px 0 16px}
 .ai-line{display:flex;align-items:center;gap:8px;font:600 13px var(--tech)}
@@ -235,10 +236,12 @@ a{color:inherit}
   <aside class="factory" id="factory">
     <h2>THE CONTENT<br>FACTORY</h2>
     <div class="cap">raw inputs go in · finished posts come out</div>
-    <div class="sec">Raw inputs</div>
-    <div class="ins" id="ins"></div>
-    <div class="sec">AI usage · used</div>
+    <h3>Sports &amp; research</h3>
+    <div class="sources" id="sports"></div>
+    <h3>AI agents</h3>
     <div id="ai-usage" aria-live="polite"></div>
+    <h3>Voice &amp; automation</h3>
+    <div class="sources" id="tools"></div>
     <div class="sec">Machines</div>
     <div class="fstats">
       <div class="fs a"><div class="v" id="c-watch">—</div><div class="k">Watchers on duty</div></div>
@@ -282,17 +285,6 @@ const NAMES = {fg: "Fantasy Guru", pp: "Pitch Pulse", hk: "حكم القهاوي
 const LOGO = {fg: "factory-assets/fantasy-guru.jpg", pp: "factory-assets/pitch-pulse.jpg", hk: "factory-assets/hakam.jpg",
               ta: "factory-assets/toon-ammar.jpg", yt: "factory-assets/hakawy-ammar.jpg"};
 const UNITS_PER_UPLOAD = 1660;   // WORKFLOW.md: 5 uploads ≈ 8,300 of the free 10,000 units
-const HOPPERS = [
-  {k: "fpl",  ic: "chart",  t: "FPL API",       s: "official game data",     to: ["fg", "pp"]},
-  {k: "espn", ic: "globe",  t: "ESPN",          s: "live matches",           to: ["pp", "fg"]},
-  {k: "rss",  ic: "news",   t: "News feeds",    s: "BBC · Sky · ESPN",       to: ["pp"]},
-  {k: "tm",   ic: "db",     t: "Transfermarkt", s: "players · values",       to: ["hk"]},
-  {k: "fact", ic: "shield", t: "Fact sources",  s: "2+ per claim",           to: ["ta"]},
-  {k: "cl",   ic: "pen",    t: "Claude",        s: "writes captions & films", to: ["pp", "hk", "ta"]},
-  {k: "cx",   ic: "brush",  t: "Codex",         s: "paints every set",       to: ["ta", "yt"]},
-  {k: "vo",   ic: "mic",    t: "Voice",         s: "Kokoro narration",       to: ["ta"]},
-  {k: "clk",  ic: "clock",  t: "Watcher clock", s: "every 2–10 min",         to: ["fg", "pp", "hk", "ta", "yt"]},
-];
 /* ───────── helpers ───────── */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -477,11 +469,11 @@ function renderFactory() {
   $("#h-lamp").className = "lamp " + hl(worst);
   $("#h-htext").textContent = !ps.length ? "loading…" : worst === "ok" ? "All lines running" : ps.filter(p => p.health?.level === worst).map(p => `${NAMES[p.id]}: ${p.health.text}`).join(" · ");
 }
-const inputs = {fpl:["fpl"],espn:["espn"],rss:["bbc","sky","espn"],tm:["tm"],fact:["wiki","wd","sdb"],cl:["claude"],cx:["codex"],vo:["hf","ms"],clk:["gh"]};
 const sourceNames = {fpl:"FPL",espn:"ESPN",bbc:"BBC",sky:"Sky Sports",tm:"Transfermarkt",wiki:"Wikipedia",wd:"Wikidata",sdb:"TheSportsDB",claude:"Claude",codex:"OpenAI Codex",hf:"Hugging Face",ms:"Microsoft",gh:"GitHub"};
 function renderIns() {
-  $("#ins").innerHTML = HOPPERS.map(h => `<div class="inp"><div class="sources">${inputs[h.k].map(k => `<img src="factory-assets/in/${k}.png" alt="${sourceNames[k]}" title="${sourceNames[k]} · ${esc(h.s)}">`).join("")}</div>
-    <div class="dots">${h.to.map(t => `<i style="background:${BRAND[t]}" title="used by ${esc(NAMES[t])}"></i>`).join("")}</div></div>`).join("");
+  for (const [id,keys] of Object.entries({sports:["fpl","espn","bbc","sky","tm","sdb","wiki","wd"], tools:["hf","ms","gh"]})) {
+    $("#"+id).innerHTML = keys.map(k => `<img src="factory-assets/in/${k}.png" alt="${sourceNames[k]}" title="${sourceNames[k]}">`).join("");
+  }
 }
 function nextReport() {
   const now = Date.now();
@@ -635,15 +627,19 @@ function renderAll() {
 function tick() { $("#h-clock").textContent = hm(Date.now()); }
 function displayUsage(readings, now=Date.now()/1000) {
   const cairo = ts => new Date(ts*1000).toLocaleString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-  $("#ai-usage").innerHTML = readings.map(([key,period,pct,reset,seen]) => {
+  $("#ai-usage").innerHTML = ["claude","codex"].map(key => {
     const name = key==="claude"?"Claude":"Codex";
+    const rows = readings.filter(r => r[0]===key);
+    const meters = rows.map(([,period,pct,reset,seen]) => {
     const valid = Number.isFinite(pct) && pct>=0 && pct<=100 && reset>now;
     const label = name+" · "+esc(period);
     const color = pct>=90?"#ff7382":pct>=70?"#ffc15c":"#45d8b1";
-    return `<div><div class="ai-line"><img alt="" src="factory-assets/in/${key}.png">${label}<strong>${valid?pct+"%":"—"}</strong></div>
+    return `<div class="meter"><div class="ai-line">${esc(period)} used<strong>${valid?pct+"%":"—"}</strong></div>
       ${valid?`<progress style="--usage:${color}" aria-label="${label} used" max="100" value="${pct}"></progress>`:""}
       <small>${valid?"Resets "+cairo(reset):"Awaiting new reading"} · Cairo</small>
-      <small>Snapshot · ${cairo(seen)}</small></div>`;
+      </div>`;
+    }).join("");
+    return `<section class="agent"><div class="ai-line"><img alt="" src="factory-assets/in/${key}.png">${name}</div>${meters}<small>Snapshot · ${cairo(rows[0][4])}</small></section>`;
   }).join("");
 }
 const usageSnapshot = [["claude", "5 hours", 92.0, 1797249600, 1797236020], ["codex", "5 hours", 10.0, 1797250129, 1797235800], ["codex", "Weekly", 76.0, 1797711005, 1797235800]];
