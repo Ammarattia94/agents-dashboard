@@ -198,6 +198,12 @@ a{color:inherit}
 }
 @media (max-width:640px){ .bsub{white-space:normal;line-height:1.6}.bname{white-space:normal;font-size:23px}.bname .ar{display:block;font-size:25px}.bname .sep{display:none}.howto .leg{flex-wrap:wrap}.wrap{padding:10px}.row>*{min-width:0}.row{grid-template-columns:1fr} .factory .ins{grid-template-columns:1fr 1fr} .tower{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important} }
+#ai-usage{display:grid;gap:12px;margin:10px 0 16px}
+.ai-line{display:flex;align-items:center;gap:8px;font:600 13px var(--tech)}
+.ai-line img{width:24px;height:24px;border-radius:6px;background:white}
+.ai-line strong{margin-left:auto;font:700 15px var(--mono)}
+#ai-usage small{color:var(--mute);display:block;font-size:11px;margin-top:4px}
+#ai-usage progress{width:100%;display:block;height:9px;margin-top:5px;accent-color:var(--usage)}
 </style>
 </head>
 <body>
@@ -231,6 +237,8 @@ a{color:inherit}
     <div class="cap">raw inputs go in · finished posts come out</div>
     <div class="sec">Raw inputs</div>
     <div class="ins" id="ins"></div>
+    <div class="sec">AI usage · used</div>
+    <div id="ai-usage" aria-live="polite"></div>
     <div class="sec">Machines</div>
     <div class="fstats">
       <div class="fs a"><div class="v" id="c-watch">—</div><div class="k">Watchers on duty</div></div>
@@ -625,6 +633,22 @@ function renderAll() {
   requestAnimationFrame(drawWires);
 }
 function tick() { $("#h-clock").textContent = hm(Date.now()); }
+function displayUsage(readings, now=Date.now()/1000) {
+  const cairo = ts => new Date(ts*1000).toLocaleString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  $("#ai-usage").innerHTML = readings.map(([key,period,pct,reset,seen]) => {
+    const name = key==="claude"?"Claude":"Codex";
+    const valid = Number.isFinite(pct) && pct>=0 && pct<=100 && reset>now;
+    const label = name+" · "+esc(period);
+    const color = pct>=90?"#ff7382":pct>=70?"#ffc15c":"#45d8b1";
+    return `<div><div class="ai-line"><img alt="" src="factory-assets/in/${key}.png">${label}<strong>${valid?pct+"%":"—"}</strong></div>
+      ${valid?`<progress style="--usage:${color}" aria-label="${label} used" max="100" value="${pct}"></progress>`:""}
+      <small>${valid?"Resets "+cairo(reset):"Awaiting new reading"} · Cairo</small>
+      <small>Snapshot · ${cairo(seen)}</small></div>`;
+  }).join("");
+}
+const usageSnapshot = [["claude", "5 hours", 92.0, 1797249600, 1797236020], ["codex", "5 hours", 10.0, 1797250129, 1797235800], ["codex", "Weekly", 76.0, 1797711005, 1797235800]];
+displayUsage(usageSnapshot);
+setInterval(()=>displayUsage(usageSnapshot),60000);
 renderIns(); renderAll(); tick();
 setInterval(tick, 15e3);
 (async function cycle() { await loadData(); renderAll(); setTimeout(cycle, 60e3); })();
