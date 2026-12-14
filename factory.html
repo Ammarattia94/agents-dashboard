@@ -6,358 +6,281 @@
 <title>The Content Factory</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Cairo:wght@600;800&family=Luckiest+Guy&family=Bangers&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Cairo:wght@600;800&family=Luckiest+Guy&family=Bangers&family=Aref+Ruqaa:wght@700&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0f1317; --grid:#1c2530; --steel:#5e6b78; --steel2:#a9b4bf; --ink:#dfe6ec; --mute:#7d8a97;
-  --cyan:#3fb6d9; --amber:#f2a900; --ok:#2fd27a; --bad:#ff4d4d; --warn:#f2a900;
+  --bg:#0f1317; --grid:#1c2530; --card:#151b22; --line:#2a3440; --ink:#e6ecf1; --mute:#8592a0;
+  --cyan:#3fb6d9; --ok:#2fd27a; --bad:#ff4d4d; --warn:#f2a900;
   --mono:"JetBrains Mono",ui-monospace,Consolas,monospace; --tech:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --cream:#fff1cd; --gold:#ffc15c; --teal:#041e29;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 var(--tech)}
-body{
-  background-image:
-    linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),
-    linear-gradient(#151b22 1px,transparent 1px),linear-gradient(90deg,#151b22 1px,transparent 1px);
-  background-size:96px 96px,96px 96px,24px 24px,24px 24px;
-  min-height:100vh;
-}
+body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;min-height:100vh}
 a{color:inherit}
-.wrap{max-width:1880px;margin:0 auto;padding:18px 26px 30px;position:relative}
+.wrap{max-width:1900px;margin:0 auto;padding:16px 22px 28px}
+.lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3a4450;flex:none;vertical-align:middle}
+.lamp.ok{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+.lamp.warn{background:var(--warn);box-shadow:0 0 7px var(--warn)}
+.lamp.bad{background:var(--bad);box-shadow:0 0 9px var(--bad);animation:blink 1s steps(2) infinite}
+.lamp.run{background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}} @keyframes pulse{50%{opacity:.5}}
 
-/* ── header: same painting, lettering and colours as the حكاوي عمار banner ── */
-.top{position:relative;display:flex;align-items:center;gap:16px;min-height:230px;padding:22px 26px;border-radius:8px;overflow:hidden;
-  border:3px solid #1b1208;background:url(factory-assets/header-bg.jpg) center 55%/cover;box-shadow:0 10px 28px #0009}
-.top::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#041e2999 0%,#041e2933 45%,transparent 60%,#041e2955 100%);pointer-events:none}
-.top>*{position:relative}
-.brandtxt{text-align:center;padding:0 10px}
-.title{font:400 76px/.95 "Bernard MT Condensed","Bernard MT","Oswald","Georgia",serif;color:#fff1cd;letter-spacing:.01em;text-shadow:3px 6px 0 #041e29}
-.subt{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;font:700 17px/1 "Arial",sans-serif;letter-spacing:.32em;color:#ffc15c;text-shadow:1px 3px 0 #041e29}
-.subt::before,.subt::after{content:"";width:70px;height:4px;background:#ffc15c;box-shadow:1px 3px 0 #041e29}
-.top .sp{flex:1}
-.meters{display:grid;grid-template-columns:auto auto;gap:8px;align-self:center}
-.hdr-cell{background:#041e29cc;border:1.5px solid #ffc15c88;border-radius:8px;padding:8px 12px;text-align:center;min-width:120px}
-.meter{font:400 34px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:#fff1cd}
-.mlabel{font:700 10px "Arial",sans-serif;letter-spacing:.18em;color:#ffc15c;text-transform:uppercase;margin-top:4px}
-.hdr-cell.wide{grid-column:1/-1}
-.lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3a4450;box-shadow:inset 0 -2px 3px #0006;vertical-align:middle;flex:none}
-.lamp.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.lamp.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
-.lamp.bad{background:var(--bad);box-shadow:0 0 10px var(--bad);animation:blink 1s steps(2) infinite}
-.lamp.run{background:var(--cyan);box-shadow:0 0 9px var(--cyan);animation:pulse 1.2s ease-in-out infinite}
-@keyframes blink{50%{opacity:.35}} @keyframes pulse{50%{box-shadow:0 0 2px var(--cyan);opacity:.6}}
-#h-htext{display:inline-block;max-width:320px;font-family:var(--tech);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-.sync{font:11px var(--mono);color:#fff1cdcc;text-align:center;line-height:1.5;grid-column:1/-1;text-shadow:0 1px 2px #000}
-.sync a{color:var(--cyan);text-decoration:none}
+/* ── the one banner: حكاوي عمار | AMMAR'S TALES + everything ── */
+.banner{display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:10px;border:2px solid #1b1208;
+  background:linear-gradient(90deg,var(--teal),#1b1208);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px #0008}
+.banner .logo{width:62px;height:62px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);flex:none}
+.bname{font:400 32px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:var(--cream);text-shadow:2px 3px 0 var(--teal);white-space:nowrap}
+.bname .ar{font:700 30px/1 "Aref Ruqaa","Cairo",serif} .bname .sep{color:var(--gold);margin:0 6px}
+.bsub{font:700 11px Arial,sans-serif;letter-spacing:.22em;color:var(--gold);margin-top:6px;white-space:nowrap}
+.bsub b{color:var(--cream)}
+.banner .sp{flex:1}
+.chip{background:#ffffff0d;border:1.5px solid #ffc15c66;border-radius:8px;padding:6px 12px;text-align:center;min-width:96px}
+.chip .v{font:400 26px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:var(--cream)}
+.chip .k{font:700 9.5px Arial,sans-serif;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin-top:4px}
+.chip.health{min-width:0;max-width:430px;text-align:left}
+.chip.health .v{font:600 14px/1.3 var(--tech);display:flex;gap:8px;align-items:center}
+.chip.health .v span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font:10.5px/1.6 var(--mono);color:#fff1cdaa;text-align:right;white-space:nowrap}
 
-/* ── intake rail ── */
-.intake{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:8px;position:relative;z-index:2}
-.inlabel{font:700 10px var(--tech);letter-spacing:.2em;color:var(--mute);margin-top:14px;align-self:flex-start}
-.funnel{width:70%;height:34px;margin:4px auto 0;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%);
-  background:repeating-linear-gradient(180deg,#3fb6d9 0 3px,#1a2833 3px 12px);background-size:100% 12px;animation:fun 0.9s linear infinite;opacity:.8}
-@keyframes fun{to{background-position:0 12px}}
-.hop{position:relative;text-align:center;padding:7px 4px 8px;background:linear-gradient(#1b222b,#141a21);
-  border:1px solid #303b48;clip-path:polygon(0 0,100% 0,90% 100%,10% 100%);min-height:70px}
-.hop .ic{width:20px;height:20px;color:var(--steel2);margin:0 auto 3px;display:block}
-.hop b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
-.hop small{display:block;font-size:9.5px;color:var(--mute);margin-top:1px}
-.hop .dots{display:flex;gap:4px;justify-content:center;margin-top:5px}
-.hop .dots i{width:7px;height:7px;border-radius:50%;display:block;outline:1px solid #0008}
+/* ── how to read ── */
+.howto{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 2px 10px;font-size:13px;color:var(--mute)}
+.howto b{color:var(--ink)}
+.howto .steps{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.howto .steps span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);font-weight:600}
+.howto .steps i{font-style:normal;color:var(--cyan)}
+.howto .leg{margin-left:auto;display:flex;gap:12px;font-size:12px}
+.howto .leg span{display:flex;gap:5px;align-items:center}
 
-/* ── factory floor ── */
-.floor{position:relative;display:grid;grid-template-columns:1fr minmax(380px,430px) 1fr;
-  grid-template-areas:"yt yt yt" "fg core hk" "pp core ta" "tower tower tower";gap:40px 46px;margin-top:18px;padding:0 34px}
-#pipes{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:visible}
-.line,.core,.tower{position:relative;z-index:2}
-.pipe{fill:none;stroke:#2b4250;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
-.pipe-rim{fill:none;stroke:#0a0e12;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
-.flow{fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-dasharray:3 15;animation:flow 1.1s linear infinite;opacity:.95}
-.flow.slow{animation-duration:2.6s;opacity:.55}
-.flow.idle{animation:none;opacity:.25}
-@keyframes flow{to{stroke-dashoffset:-18}}
-.joint{fill:#1a232c;stroke:#56636f;stroke-width:2}
+/* ── board: factory on the left, one row per page ── */
+.board{position:relative;display:grid;grid-template-columns:300px 1fr;gap:0 52px}
+#wires{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:1}
+.wire{fill:none;stroke:#26404e;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.flow{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:3 13;animation:flow 1.2s linear infinite}
+.flow.yt{stroke:#ff4d6d}
+@keyframes flow{to{stroke-dashoffset:-16}}
 
-/* ── core ── */
-.core{grid-area:core;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  border:2px solid #34414f;border-radius:10px;padding:18px 16px;
-  background:radial-gradient(circle at 50% 42%,#1d2730 0,#141a21 60%,#11161b 100%);
-  box-shadow:inset 0 0 0 6px #10151a,inset 0 0 0 7px #2a3440,0 10px 30px #0008}
-.core h2{margin:0;font:700 22px/1 var(--tech);letter-spacing:.22em;color:var(--ink);text-align:center}
-.core .cap{font-size:10.5px;letter-spacing:.2em;color:var(--mute);margin-top:6px;text-transform:uppercase}
-.corestats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:14px}
-.cs{background:#0e1317;border:1px solid #2a3440;border-radius:5px;padding:8px 6px;text-align:center}
-.cs .v{font:700 22px/1 var(--mono)} .cs .k{font-size:10px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
-.cs.sense .v{color:var(--cyan)} .cs.make .v{color:var(--amber)} .cs.guard .v{color:var(--ok)} .cs.guard.bad .v{color:var(--bad)}
-.guardwin{margin-top:10px;font:600 12px var(--tech);letter-spacing:.14em;color:var(--steel2);border:1px dashed #3a4654;
-  padding:6px 12px;border-radius:4px;text-transform:uppercase}
-.odo{display:flex;gap:3px;justify-content:center;margin-top:12px}
-.odo span{font:700 30px/1 var(--mono);background:#07090b;color:#f2f5f7;border:1px solid #2c3640;border-radius:3px;
-  padding:6px 7px;box-shadow:inset 0 8px 10px #ffffff0a,inset 0 -8px 10px #0009}
-.corelist{width:100%;margin-top:14px;background:#0b0f13;border:1px solid #26303b;border-radius:6px;padding:8px 10px;font-size:12px}
-.cl-h{font:700 10px var(--tech);letter-spacing:.18em;color:var(--mute);text-transform:uppercase;margin-bottom:5px}
-.corelist .r{display:flex;gap:8px;align-items:center;line-height:1.7;white-space:nowrap;overflow:hidden}
-.corelist .r time{font-family:var(--mono);color:var(--steel2);flex:none}
-.corelist .r i{width:8px;height:8px;border-radius:50%;flex:none}
-.corelist .r span{overflow:hidden;text-overflow:ellipsis}
-.odolabel{font-size:10.5px;letter-spacing:.2em;color:var(--mute);margin-top:6px;text-transform:uppercase}
+.factory{position:relative;z-index:2;align-self:stretch;border:2px solid #34414f;border-radius:12px;padding:16px 14px;
+  background:linear-gradient(#18202a,#11161c);box-shadow:inset 0 0 0 5px #0f1418,inset 0 0 0 6px #2a3440,0 10px 30px #0008;display:flex;flex-direction:column}
+.factory h2{margin:0;text-align:center;font:700 22px/1.05 var(--tech);letter-spacing:.2em}
+.factory .cap{text-align:center;font-size:10.5px;letter-spacing:.16em;color:var(--mute);margin-top:6px;text-transform:uppercase}
+.sec{font:700 10.5px var(--tech);letter-spacing:.2em;color:var(--mute);margin:16px 0 6px;text-transform:uppercase}
+.inp{display:flex;align-items:center;gap:9px;padding:6px 8px;border:1px solid var(--line);background:#0e1317;border-radius:6px;margin-bottom:5px}
+.inp svg{width:18px;height:18px;color:#a9b4bf;flex:none}
+.inp b{display:block;font-size:12.5px} .inp small{display:block;font-size:10.5px;color:var(--mute)}
+.inp .dots{margin-left:auto;display:flex;gap:3px}
+.inp .dots i{width:8px;height:8px;border-radius:50%;display:block}
+.fstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.fs{background:#0b0f13;border:1px solid var(--line);border-radius:6px;text-align:center;padding:7px 4px}
+.fs .v{font:700 20px/1 var(--mono)} .fs .k{font-size:9.5px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+.fs.a .v{color:var(--cyan)} .fs.b .v{color:var(--warn)} .fs.c .v{color:var(--ok)} .fs.c.bad .v{color:var(--bad)}
+.guard{margin-top:10px;text-align:center;font:600 11px var(--tech);letter-spacing:.12em;color:#a9b4bf;border:1px dashed #3a4654;border-radius:5px;padding:6px;text-transform:uppercase}
+.nextlist .r{display:flex;gap:8px;align-items:center;font-size:12px;line-height:1.75;white-space:nowrap;overflow:hidden}
+.nextlist time{font-family:var(--mono);color:#a9b4bf;flex:none}
+.nextlist i{width:8px;height:8px;border-radius:50%;flex:none}
+.nextlist span{overflow:hidden;text-overflow:ellipsis}
 
-/* ── production lines (shared) ── */
-.line{border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:0 10px 28px #0009}
-.line .head{display:flex;align-items:center;gap:14px;padding:12px 14px;position:relative}
-.line .logo{width:62px;height:62px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff;box-shadow:0 3px 0 #0006}
-.line .nm{font-size:22px;line-height:1.05}
-.line .hd{font:600 12px var(--mono);opacity:.85;margin-top:3px}
-.line .hs{margin-left:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.line .hs .tag{font:700 11.5px var(--tech);letter-spacing:.06em;padding:4px 9px;border-radius:999px;display:flex;gap:7px;align-items:center;white-space:nowrap}
-.line .hs a{font:600 11px var(--mono);text-decoration:none;opacity:.8}
-.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px 4px}
-.ctr{border-radius:6px;padding:7px 8px;text-align:center}
-.ctr .v{font:700 19px/1 var(--mono)} .ctr .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px;opacity:.8}
-.belt{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 20px;padding:12px 14px 14px;position:relative}
-.st{position:relative;border-radius:7px;padding:8px 9px 9px;min-height:88px;display:flex;flex-direction:column;gap:3px}
-.st .n{font:700 10px var(--mono);opacity:.65;display:flex;align-items:center;gap:6px}
-.st .n .lamp{width:8px;height:8px;margin-left:auto}
-.st .t{font-weight:700;font-size:13px;line-height:1.15}
-.st .d{font-size:11.2px;opacity:.82;line-height:1.3}
-.st .live{font:700 11.5px var(--mono);margin-top:auto;padding-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.st:not(:nth-child(4n))::after{content:"";position:absolute;right:-17px;top:50%;width:14px;height:14px;transform:translateY(-50%);
-  background:currentColor;clip-path:polygon(0 30%,55% 30%,55% 0,100% 50%,55% 100%,55% 70%,0 70%);opacity:.7}
-.st:nth-child(4)::before{content:"↵";position:absolute;right:6px;bottom:-15px;font:700 14px var(--mono);opacity:.6}
-.st.gate{clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)}
-.st.gate:not(:nth-child(4n))::after{right:-17px}
-.st.running{outline:2px solid var(--cyan);outline-offset:2px}
-.st.running .t::after{content:" ●";color:var(--cyan);animation:blink 1s steps(2) infinite}
-.conveyor{height:10px;margin:0 14px 12px;border-radius:5px;
-  background:repeating-linear-gradient(90deg,#0006 0 10px,#fff1 10px 20px);background-size:40px 10px;animation:belt 2.2s linear infinite}
-.line.busy .conveyor{animation-duration:.6s}
-@keyframes belt{to{background-position:40px 0}}
-.out{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 14px;font-size:12px}
-.out .box{border-radius:6px;padding:8px 10px;min-width:0}
-.out .lbl{font:700 10px var(--tech);letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
-.out .row{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
-.out .row time{font-family:var(--mono);opacity:.75;flex:none}
-.out .row span{overflow:hidden;text-overflow:ellipsis}
-.out .row a{text-decoration:none}
-.gauge{height:9px;border-radius:5px;overflow:hidden;margin-top:4px;background:#0005}
+.rows{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;min-width:0}
+.colhead,.row{display:grid;grid-template-columns:290px repeat(4,minmax(0,1fr)) 168px;gap:0 26px}
+.colhead div{font:700 11px var(--tech);letter-spacing:.14em;color:var(--mute);text-transform:uppercase;padding:0 4px;display:flex;gap:6px;align-items:baseline}
+.colhead div b{color:var(--cyan);font-family:var(--mono);font-size:13px}
+.row{align-items:stretch}
+.cell{position:relative;border-radius:8px;padding:9px 11px;min-width:0;background:var(--card);border:1px solid var(--line)}
+.step{border-top:3px solid var(--bc)}
+.step:not(:last-child)::after,.brand::after{content:"";position:absolute;right:-21px;top:50%;width:16px;height:16px;transform:translateY(-50%);
+  background:var(--cyan);clip-path:polygon(0 32%,52% 32%,52% 0,100% 50%,52% 100%,52% 68%,0 68%)}
+.step .tt{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px}
+.step .tt .lamp{margin-left:auto;width:9px;height:9px}
+.step .d{font-size:11.8px;color:#b9c3cc;margin-top:3px;line-height:1.35}
+.step .lv{font:700 12px var(--mono);color:var(--bc);margin-top:6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gauge{height:8px;border-radius:4px;background:#0006;overflow:hidden;margin-top:6px}
 .gauge i{display:block;height:100%}
-.slots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
-.slots b{font:700 10px var(--mono);padding:2px 3px;border-radius:3px}
+.slots{display:flex;gap:4px;margin-top:6px}
+.slots b{font:700 10.5px var(--mono);padding:2px 5px;border-radius:3px;border:1px dashed #c9a24a88;color:#c9a24a}
+.slots b.done{background:#c9a24a;color:#0f3326;border-style:solid}
+.slots b.nx{background:#d62e2e;color:#fff;border:1px solid #d62e2e}
+.out{display:flex;flex-direction:column;gap:6px;justify-content:center;background:transparent;border:1px dashed #3a4654}
+.pl{display:flex;align-items:center;gap:8px;border-radius:7px;padding:6px 9px;font:700 12.5px var(--tech);color:#fff;text-decoration:none}
+.pl small{display:block;font:600 10.5px var(--tech);opacity:.85}
+.pl svg{width:18px;height:18px;flex:none}
+.pl.ig{background:linear-gradient(45deg,#f58529,#dd2a7b 55%,#8134af)}
+.pl.yt{background:#ff0033}
 
-/* ── Fantasy Guru: blue halftone, yellow burst, red band, black ink ── */
-.l-fg{grid-area:fg;background:#1f6fe0;border:4px solid #111;color:#111;
-  background-image:radial-gradient(#ffffff38 1.6px,transparent 1.8px);background-size:15px 15px}
-.l-fg .head{background:#ffd60a;border-bottom:4px solid #111}
-.l-fg .head::after{content:"";position:absolute;right:0;bottom:-4px;left:0;height:9px;background:#e3212f;border-bottom:3px solid #111}
-.l-fg .logo{border-color:#111;border-width:4px}
-.l-fg .nm{font-family:"Bangers","Luckiest Guy",var(--tech);font-size:31px;letter-spacing:.04em;color:#fff;-webkit-text-stroke:1.6px #111;text-shadow:3px 3px 0 #e3212f}
-.l-fg .hs .tag{background:#111;color:#ffd60a}
-.l-fg .counters{margin-top:8px}
-.l-fg .ctr{background:#fffdf3;border:3px solid #111;box-shadow:3px 3px 0 #111}
-.l-fg .ctr .v{color:#e3212f}
-.l-fg .st{background:#fffdf3;border:3px solid #111;box-shadow:4px 4px 0 #111;color:#111}
-.l-fg .st.gate{background:#ffd60a}
-.l-fg .belt{color:#111}
-.l-fg .conveyor{background-color:#111}
-.l-fg .out .box{background:#fffdf3;border:3px solid #111}
-.l-fg .gauge{background:#1113}
+/* brand cards: each page in its own identity */
+.brand{display:flex;flex-direction:column;gap:7px;padding:10px 12px}
+.brand .top{display:flex;align-items:center;gap:10px}
+.brand .logo{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff}
+.brand .nm{font-size:20px;line-height:1.05}
+.brand .hd{font:600 11px var(--mono);opacity:.8;margin-top:2px}
+.brand .tag{display:inline-flex;gap:6px;align-items:center;font:700 11px var(--tech);padding:3px 9px;border-radius:999px;align-self:flex-start;max-width:100%}
+.brand .tag span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.brand .nums div{border-radius:5px;padding:4px 2px;text-align:center}
+.brand .nums b{display:block;font:700 15px/1.1 var(--mono)} .brand .nums small{font-size:9px;letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+.brand .nl{font-size:11.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .nl time{font-family:var(--mono);font-weight:700}
+.brand .nl a{text-decoration:none}
 
-/* ── Pitch Pulse: navy, panels, pulse green, red dot ── */
-.l-pp{grid-area:pp;background:#0b1020;border:2px solid #0a0a0a;box-shadow:0 0 0 2px #ff3131 inset,0 10px 28px #0009;color:#f4f6fb}
-.l-pp .head{background:#f4f4f0;color:#0a0a0a;border-bottom:3px solid #ff3131}
-.l-pp .logo{border-color:#0a0a0a}
-.l-pp .nm{font:900 26px/1 "Arial Black",Arial,sans-serif;letter-spacing:.04em}
-.l-pp .hs .tag{background:#0a0a0a;color:#fff}
-.l-pp .ctr{background:#141b33;border:1px solid #232c4d}
-.l-pp .ctr .v{color:#00e08a}
-.l-pp .st{background:#141b33;border:1px solid #26305a;color:#f4f6fb}
-.l-pp .st .n{color:#8b93ad;opacity:1}
-.l-pp .st.gate{background:#2a1424;border-color:#ff4d6d}
-.l-pp .belt{color:#00e08a}
-.l-pp .ecg{height:30px;margin:0 14px 10px}
-.l-pp .ecg path{fill:none;stroke:#00e08a;stroke-width:2.5;stroke-dasharray:520;animation:ecg 2.4s linear infinite}
-.l-pp .ecg circle{fill:#ff3131}
-@keyframes ecg{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}
-.l-pp .out .box{background:#141b33;border:1px solid #232c4d}
-.l-pp .conveyor{display:none}
+.b-fg{background:#1f6fe0;background-image:radial-gradient(#ffffff38 1.6px,transparent 1.8px);background-size:14px 14px;border:3px solid #111;color:#fff}
+.b-fg .top{background:#ffd60a;margin:-10px -12px 0;padding:8px 12px;border-bottom:3px solid #111;box-shadow:0 5px 0 #e3212f;color:#111}
+.b-fg .logo{border-color:#111}
+.b-fg .nm{font:400 27px/1 "Bangers",var(--tech);letter-spacing:.04em;color:#fff;-webkit-text-stroke:1.3px #111;text-shadow:2px 2px 0 #e3212f}
+.b-fg .tag{background:#111;color:#ffd60a;margin-top:6px}
+.b-fg .nums div{background:#fffdf3;color:#111;border:2px solid #111} .b-fg .nums b{color:#e3212f}
+.b-pp{background:#0b1020;border:2px solid #ff3131;color:#f4f6fb}
+.b-pp .top{background:#f4f4f0;margin:-10px -12px 0;padding:8px 12px;color:#0a0a0a;border-bottom:3px solid #ff3131}
+.b-pp .logo{border-color:#0a0a0a}
+.b-pp .nm{font:900 22px/1 "Arial Black",Arial,sans-serif}
+.b-pp .tag{background:#141b33;color:#00e08a;border:1px solid #26305a}
+.b-pp .nums div{background:#141b33} .b-pp .nums b{color:#00e08a}
+.b-hk{background:repeating-linear-gradient(135deg,#143d2e 0 18px,#10342700 18px 36px),#0f3326;border:2px solid #c9a24a;color:#f3e9d2}
+.b-hk .logo{border-color:#c9a24a;border-radius:10px}
+.b-hk .nm{font:800 26px/1 "Cairo",sans-serif}
+.b-hk .tag{background:#f2c230;color:#0f3326}
+.b-hk .nums div{background:#0b2a1f;border:1px solid #c9a24a66} .b-hk .nums b{color:#f2c230}
+.b-ta{background:linear-gradient(170deg,#1d3b6e,#3a3f74 30%,#b64a2c 70%,#f6a23a);border:2px solid #1b1208;color:#fff8e8}
+.b-ta .logo{border-color:#ffd23f}
+.b-ta .nm{font:400 25px/1 "Luckiest Guy",var(--tech);color:#ffd23f;-webkit-text-stroke:1.1px #1b1208;text-shadow:2px 2px 0 #e4572e}
+.b-ta .tag{background:#ffd23f;color:#1b1208}
+.b-ta .nums div{background:#140d06a6;border:1px solid #ffd23f55} .b-ta .nums b{color:#ffd23f}
+.b-yt{background:linear-gradient(160deg,var(--teal),#1b1208);border:2px solid var(--gold);color:var(--cream)}
+.b-yt .logo{border-color:var(--gold)}
+.b-yt .nm{font:400 22px/1 "Bernard MT Condensed","Oswald",serif} .b-yt .nm .ar{font:700 21px "Aref Ruqaa","Cairo",serif}
+.b-yt .tag{background:#041e29;color:var(--gold);border:1px solid #ffc15c66}
+.b-yt .nums div{background:#ffffff0d;border:1px solid #ffc15c44} .b-yt .nums b{color:#ffd23f}
 
-/* ── حكم القهاوي: deep café green stripes, cream, brass, yellow+red cards ── */
-.l-hk{grid-area:hk;color:#f3e9d2;border:3px solid #c9a24a;
-  background:repeating-linear-gradient(135deg,#143d2e 0 22px,#10342713 22px 44px),#0f3326}
-.l-hk .head{border-bottom:2px solid #c9a24a;background:#0d2c21b3}
-.l-hk .logo{border-color:#c9a24a;border-radius:12px}
-.l-hk .nm{font:800 30px/1 "Cairo",sans-serif;color:#f3e9d2;text-shadow:2px 2px 0 #0b241b}
-.l-hk .hs .tag{background:#f2c230;color:#0f3326}
-.l-hk .ctr{background:#0b2a1f;border:1px solid #c9a24a80}
-.l-hk .ctr .v{color:#f2c230}
-.l-hk .st{background:#f3e9d2;color:#14352a;border-top:4px solid #c9a24a;box-shadow:0 3px 0 #0007}
-.l-hk .st .t{font-family:"Cairo",var(--tech)}
-.l-hk .st.card-y{border-top-color:#f2c230;background:#fbf0c9}
-.l-hk .st.card-r{border-top-color:#d62e2e}
-.l-hk .st.gate{background:#f2c230}
-.l-hk .belt{color:#c9a24a}
-.l-hk .conveyor{background-color:#0b241b}
-.l-hk .out .box{background:#0b2a1f;border:1px solid #c9a24a80}
-.l-hk .slots b{background:transparent;color:#0f3326;border:1.5px dashed #0f3326aa}
-.l-hk .slots b.done{background:#0f3326;color:#f2c230;border-style:solid}
-.l-hk .slots b.nextslot{background:#d62e2e;color:#fff}
-
-/* ── Toon Ammar: painted sunset, Luckiest Guy yellow with orange-red drop ── */
-.l-ta{grid-area:ta;color:#fff8e8;border:3px solid #1b1208;
-  background:linear-gradient(170deg,#1d3b6e 0%,#3a3f74 22%,#b64a2c 58%,#e2662b 74%,#f6a23a 100%)}
-.l-ta .head{background:#140d0699}
-.l-ta .logo{border-color:#ffd23f}
-.l-ta .nm{font-family:"Luckiest Guy",var(--tech);font-size:30px;color:#ffd23f;letter-spacing:.03em;
-  -webkit-text-stroke:1.3px #1b1208;text-shadow:3px 3px 0 #e4572e}
-.l-ta .hs .tag{background:#ffd23f;color:#1b1208}
-.l-ta .ctr{background:#140d06a6;border:1px solid #ffd23f55}
-.l-ta .ctr .v{color:#ffd23f}
-.l-ta .st{background:#fff4dc;color:#2b1a0c;border:2px solid #1b1208;box-shadow:0 3px 0 #1b1208}
-.l-ta .st.folder{border-radius:2px 8px 7px 7px;margin-top:8px}
-.l-ta .st.folder::before{content:"";position:absolute;left:-2px;top:-10px;width:46%;height:10px;background:#ffd23f;
-  border:2px solid #1b1208;border-bottom:0;border-radius:6px 6px 0 0}
-.l-ta .st.folder:nth-child(4)::before{content:"";right:auto;bottom:auto;font:inherit}
-.l-ta .st .t{font-family:"Luckiest Guy",var(--tech);font-weight:400;letter-spacing:.03em;font-size:14px;color:#e4572e}
-.l-ta .st.gate{background:#ffd23f}
-.l-ta .st.gate .t{color:#1b1208}
-.l-ta .belt{color:#fff8e8}
-.l-ta .conveyor{background-color:#1b1208aa}
-.l-ta .out .box{background:#140d06a6;border:1px solid #ffd23f55}
-
-/* ── YouTube: حكاوي عمار | Ammar's Tales ── */
-.l-yt{grid-area:yt;color:#f6ead2;border:3px solid #1b1208;background:#120d09}
-.l-yt .ythead{display:flex;align-items:center;gap:14px;padding:12px 16px;background:linear-gradient(90deg,#041e29,#1b1208);border-bottom:3px solid #ffc15c}
-.l-yt .ythead .logo{width:60px;height:60px;border-radius:50%;object-fit:cover;border:3px solid #ffc15c}
-.l-yt .ytname{font:400 34px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:#fff1cd;text-shadow:2px 3px 0 #041e29}
-.l-yt .ytname .ar{font-family:"Aref Ruqaa","Cairo",serif;font-weight:700;font-size:32px}
-.l-yt .ytname .sep{color:#ffc15c;margin:0 4px}
-.l-yt .ytsub{font:700 11px "Arial",sans-serif;letter-spacing:.24em;color:#ffc15c;margin-top:6px}
-.l-yt .hs .tag{background:#041e29;color:#ffc15c;border:1px solid #ffc15c77;font:700 11.5px var(--tech);padding:5px 10px;border-radius:999px;display:flex;gap:7px;align-items:center}
-.ytbody{display:grid;grid-template-columns:1fr 1fr 1.25fr 1.25fr;gap:14px;padding:14px}
-.lane{border:1px solid #e8b85a44;border-radius:8px;background:#1d150e;padding:10px 12px;position:relative;min-width:0}
-.lane h4{margin:0 0 2px;font:800 17px "Cairo",var(--tech);color:#f6ead2}
-.lane .from{font:600 10.5px var(--mono);color:#e8b85a;letter-spacing:.06em;text-transform:uppercase}
-.lane .lst{margin-top:8px;font-size:12px}
-.lane .lst .row{display:flex;gap:8px;white-space:nowrap;overflow:hidden;line-height:1.6}
-.lane .lst time{font-family:var(--mono);color:#e8b85a;flex:none}
-.lane .lst a{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
-.lane .big{font:700 34px/1 var(--mono);color:#ffd23f;margin-top:6px}
-.lane .cnt{display:flex;gap:16px;margin-top:6px}
-.lane .cnt div{font:700 18px var(--mono)} .lane .cnt small{display:block;font:600 10px var(--tech);color:#bfae8e;letter-spacing:.1em;text-transform:uppercase}
-.press{background:repeating-linear-gradient(45deg,#2a1f14 0 10px,#241a10 10px 20px)}
-.dial{width:100%;max-width:170px;display:block;margin:4px auto 0}
-.yt-warn{grid-column:1/-1;font-size:12px;display:flex;gap:8px;flex-wrap:wrap}
-.yt-warn span{background:#2a1f14;border:1px solid #e8b85a33;padding:4px 9px;border-radius:999px}
-.yt-warn span.w{border-color:var(--warn);color:#ffd27a}
-
-/* ── control tower ── */
-.tower{grid-area:tower;display:grid;grid-template-columns:repeat(3,1fr) 2fr;gap:12px;border:1px solid #2a3440;
-  background:linear-gradient(#161c23,#11161b);border-radius:8px;padding:12px}
-.tw{display:flex;gap:12px;align-items:flex-start;background:#0e1317;border:1px solid #26303b;border-radius:6px;padding:10px 12px}
-.tw .lamp{width:14px;height:14px;margin-top:2px}
-.tw b{display:block;font-size:13px;letter-spacing:.06em}
-.tw small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
-.tw .v{font:700 13px var(--mono);color:var(--ink);margin-top:4px}
-.alarms{max-height:110px;overflow:auto;font-size:12px}
-.alarms div{display:flex;gap:8px;line-height:1.5}
+/* control tower */
+.tower{display:grid;grid-template-columns:repeat(3,1fr) 2fr;gap:12px;margin-top:20px;border:1px solid var(--line);background:#12171d;border-radius:8px;padding:12px}
+.tw{display:flex;gap:10px;align-items:flex-start;background:#0e1317;border:1px solid #26303b;border-radius:6px;padding:9px 11px}
+.tw .lamp{margin-top:3px}
+.tw b{display:block;font-size:13px} .tw small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.tw .v{font:700 12.5px var(--mono);margin-top:4px}
+.alarms{max-height:96px;overflow:auto;font-size:12px}
+.alarms div{display:flex;gap:8px;line-height:1.55}
 .alarms .who{font:700 11px var(--mono);flex:none;padding-top:1px}
-.legend{display:flex;gap:16px;justify-content:center;margin-top:16px;font-size:11.5px;color:var(--mute)}
-.legend span{display:flex;gap:6px;align-items:center}
 
-@media (max-width:1250px){
-  .floor{grid-template-columns:1fr;grid-template-areas:"yt" "core" "fg" "pp" "hk" "ta" "tower";padding:0;margin-top:20px}
-  #pipes{display:none}
-  .ytbody,.tower{grid-template-columns:1fr 1fr}
+
+/* ── chat: ask the factory ── */
+#askbtn{position:fixed;right:22px;bottom:22px;z-index:50;display:flex;gap:9px;align-items:center;border:2px solid var(--gold);
+  background:linear-gradient(90deg,var(--teal),#1b1208);color:var(--cream);font:700 14px var(--tech);padding:11px 18px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px #000a}
+#askbtn .lamp{width:9px;height:9px}
+#chat{position:fixed;right:22px;bottom:80px;z-index:50;width:min(460px,calc(100vw - 30px));height:min(620px,calc(100vh - 120px));display:none;flex-direction:column;
+  background:#0e1317;border:2px solid var(--gold);border-radius:12px;box-shadow:0 16px 48px #000c;overflow:hidden}
+#chat.open{display:flex}
+#chat .ch{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(90deg,var(--teal),#1b1208);border-bottom:2px solid var(--gold)}
+#chat .ch img{width:34px;height:34px;border-radius:50%;border:2px solid var(--gold)}
+#chat .ch b{display:block;color:var(--cream);font-size:14px} #chat .ch small{color:var(--gold);font-size:10.5px;letter-spacing:.06em}
+#chat .ch button{margin-left:auto;background:none;border:0;color:var(--cream);font-size:20px;cursor:pointer}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px;font-size:13px;line-height:1.45}
+.m{max-width:92%;padding:8px 11px;border-radius:10px;white-space:normal}
+.m.me{align-self:flex-end;background:#1f3a4a;color:#e9f4fb;border-bottom-right-radius:3px}
+.m.bot{align-self:flex-start;background:#171e26;border:1px solid var(--line);border-bottom-left-radius:3px}
+.m.bot b{color:var(--cream)} .m.bot a{color:var(--cyan)} .m.bot ul{margin:4px 0;padding-left:18px} .m.bot li{margin:3px 0}
+.m.bot .pg{font:700 11px var(--mono)} .m.bot code{font:11.5px var(--mono);color:#ffd27a;background:#0006;padding:1px 4px;border-radius:3px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
+.quick button{background:#151b22;border:1px solid #ffc15c66;color:var(--cream);border-radius:999px;padding:4px 10px;font:600 12px var(--tech);cursor:pointer}
+#chat form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+#chat input{flex:1;background:#151b22;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 11px;font:14px var(--tech)}
+#chat form button{background:var(--gold);color:#1b1208;border:0;border-radius:8px;padding:0 14px;font:700 13px var(--tech);cursor:pointer}
+.note{font-size:10.5px;color:var(--mute);padding:0 12px 8px}
+
+@media (max-width:1400px){
+  .board{grid-template-columns:1fr;gap:16px} #wires{display:none}
+  .factory .ins{display:grid;grid-template-columns:repeat(3,1fr);gap:5px} .inp{margin:0}
+  .colhead{display:none}
+  .row{grid-template-columns:1fr 1fr;gap:10px}
+  .row .brand{grid-column:1/-1} .row .out{grid-column:1/-1;flex-direction:row}
+  .step::after,.brand::after{display:none}
+  .banner{flex-wrap:wrap} .tower{grid-template-columns:1fr 1fr}
 }
-@media (max-width:640px){
-  .belt,.counters{grid-template-columns:1fr 1fr}
-  .st:nth-child(2n)::after{display:none}
-  .ytbody,.tower{grid-template-columns:1fr}
-  .top{flex-wrap:wrap}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important}
-}
+@media (max-width:640px){ .row{grid-template-columns:1fr} .factory .ins{grid-template-columns:1fr 1fr} .tower{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important} }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<header class="top">
-  <div class="brandtxt">
-    <div class="title">THE CONTENT FACTORY</div>
-    <div class="subt">4 PAGES · 1 CHANNEL</div>
+<header class="banner">
+  <img class="logo" src="factory-assets/hakawy-ammar.jpg" alt="حكاوي عمار logo">
+  <div>
+    <div class="bname"><span class="ar">حكاوي عمار</span><span class="sep">|</span>AMMAR'S TALES</div>
+    <div class="bsub"><b>THE CONTENT FACTORY</b> · 4 INSTAGRAM PAGES · 1 YOUTUBE CHANNEL</div>
   </div>
   <div class="sp"></div>
-  <div class="meters">
-    <div class="hdr-cell"><div class="meter" id="h-out">—</div><div class="mlabel">Shipped today</div></div>
-    <div class="hdr-cell"><div class="meter" id="h-clock">--:--</div><div class="mlabel">Cairo</div></div>
-    <div class="hdr-cell wide"><div class="meter" id="h-health" style="font-size:15px"><span class="lamp" id="h-lamp"></span> <span id="h-htext">—</span></div><div class="mlabel">Factory health</div></div>
-    <div class="sync" id="sync">connecting…</div>
-  </div>
+  <div class="chip"><div class="v" id="h-out">—</div><div class="k">Shipped today</div></div>
+  <div class="chip"><div class="v" id="h-clock">--:--</div><div class="k">Cairo time</div></div>
+  <div class="chip health"><div class="v"><span class="lamp" id="h-lamp"></span><span id="h-htext">loading…</span></div><div class="k">Factory health</div></div>
+  <div class="sync" id="sync">connecting…</div>
 </header>
 
+<div class="howto">
+  <b>How to read it:</b>
+  <div class="steps"><span>Raw inputs</span><i>→</i><span>The factory</span><i>→</i><span>① Starts when</span><i>→</i><span>② Makes</span><i>→</i><span>③ Checks</span><i>→</i><span>④ Posts</span><i>→</i><span>Goes out on</span></div>
+  <span>Each row is one page.</span>
+  <div class="leg"><span><i class="lamp ok"></i>working</span><span><i class="lamp run"></i>running now</span><span><i class="lamp warn"></i>needs a look</span><span><i class="lamp bad"></i>stopped</span></div>
+</div>
 
-<section class="floor" id="floor">
-  <svg id="pipes"></svg>
-
-  <div class="core" id="core">
+<section class="board" id="board">
+  <svg id="wires"></svg>
+  <aside class="factory" id="factory">
     <h2>THE CONTENT<br>FACTORY</h2>
-    <div class="cap">ingest · make · guard · ship</div>
-    <div class="inlabel">RAW INPUTS</div>
-    <div class="intake" id="intake"></div>
-    <div class="funnel"></div>
-    <div class="corestats">
-      <div class="cs sense"><div class="v" id="c-sense">—</div><div class="k">Watchers on duty</div></div>
-      <div class="cs make"><div class="v" id="c-make">—</div><div class="k">Jobs running</div></div>
-      <div class="cs guard" id="c-guardbox"><div class="v" id="c-guard">—</div><div class="k">Failed runs today</div></div>
+    <div class="cap">raw inputs go in · finished posts come out</div>
+    <div class="sec">Raw inputs</div>
+    <div class="ins" id="ins"></div>
+    <div class="sec">Machines</div>
+    <div class="fstats">
+      <div class="fs a"><div class="v" id="c-watch">—</div><div class="k">Watchers on duty</div></div>
+      <div class="fs b"><div class="v" id="c-jobs">—</div><div class="k">Jobs running</div></div>
+      <div class="fs c" id="c-failbox"><div class="v" id="c-fail">—</div><div class="k">Failed today</div></div>
     </div>
-    <div class="odo" id="odo"></div>
-    <div class="odolabel">pieces shipped today · all lines</div>
-    <div class="guardwin">Publish guard · never post twice</div>
-    <div class="corelist"><div class="cl-h">On the machines now</div><div id="c-jobs"></div></div>
-    <div class="corelist"><div class="cl-h">Next off any line</div><div id="c-next"></div></div>
+    <div class="guard">Publish guard · never posts twice</div>
+    <div class="sec">Next off the line</div>
+    <div class="nextlist" id="c-next"></div>
+  </aside>
+  <div class="rows" id="rows">
+    <div class="colhead"><div>Page</div><div><b>①</b>Starts when</div><div><b>②</b>Makes</div><div><b>③</b>Checks</div><div><b>④</b>Posts</div><div>Goes out on</div></div>
+    <div class="row" id="row-fg"></div>
+    <div class="row" id="row-pp"></div>
+    <div class="row" id="row-hk"></div>
+    <div class="row" id="row-ta"></div>
+    <div class="row" id="row-yt"></div>
   </div>
-
-  <article class="line l-fg" id="fg"></article>
-  <article class="line l-pp" id="pp"></article>
-  <article class="line l-hk" id="hk"></article>
-  <article class="line l-ta" id="ta"></article>
-  <article class="line l-yt" id="yt"></article>
-
-  <section class="tower" id="tower"></section>
 </section>
 
-<div class="legend">
-  <span><i class="lamp ok"></i> working</span><span><i class="lamp run"></i> running now</span>
-  <span><i class="lamp warn"></i> needs a look</span><span><i class="lamp bad"></i> stopped</span>
-  <span>Data: the agents' own reports (every 10 min) + GitHub Actions live</span>
+<section class="tower" id="tower"></section>
 </div>
+
+<button id="askbtn"><span class="lamp" id="asklamp"></span>Ask: what's happening?</button>
+<div id="chat">
+  <div class="ch"><img src="factory-assets/hakawy-ammar.jpg" alt=""><div><b>Ask the factory</b><small>answers from your agents' live data</small></div><button id="chatx" aria-label="close">×</button></div>
+  <div id="msgs"></div>
+  <div class="quick" id="quick"></div>
+  <form id="chatf"><input id="chatin" placeholder="e.g. why the failures? · what's next? · Toon films?" autocomplete="off"><button>Ask</button></form>
+  <div class="note">Reads the same live data as the page plus GitHub's own error notes. No AI service, so it never runs out.</div>
 </div>
 
 <script>
 "use strict";
-/* ───────── sources ───────── */
 const DATA_URL = "https://ammarattia94.github.io/agents-dashboard/data.json";
 const OWNER = "Ammarattia94";
 const REPOS = {fg: "fantasyguru", pp: "akhbar", hk: "7akamelahawy", ta: "7akamelahawy", yt: "7akamelahawy"};
 const MAINWF = {fg: ["post.yml"], pp: ["post.yml"], hk: ["post.yml"], ta: ["toon.yml"], yt: ["weekly.yml"]};
-const BRAND = {fg: "#ffd60a", pp: "#00e08a", hk: "#c9a24a", ta: "#e4572e", yt: "#ff0033"};
+const BRAND = {fg: "#ffd60a", pp: "#00e08a", hk: "#c9a24a", ta: "#ff8a4c", yt: "#ff4d6d"};
+const NAMES = {fg: "Fantasy Guru", pp: "Pitch Pulse", hk: "حكم القهاوي", ta: "Toon Ammar", yt: "حكاوي عمار"};
 const LOGO = {fg: "factory-assets/fantasy-guru.jpg", pp: "factory-assets/pitch-pulse.jpg", hk: "factory-assets/hakam.jpg",
               ta: "factory-assets/toon-ammar.jpg", yt: "factory-assets/hakawy-ammar.jpg"};
 const UNITS_PER_UPLOAD = 1660;   // WORKFLOW.md: 5 uploads ≈ 8,300 of the free 10,000 units
-
 const HOPPERS = [
-  {k: "fpl",  ic: "chart",  t: "FPL API",        s: "official game data",     to: ["fg", "pp"]},
-  {k: "espn", ic: "globe",  t: "ESPN",           s: "live matches",           to: ["pp", "fg"]},
-  {k: "rss",  ic: "news",   t: "News feeds",     s: "BBC · Sky · ESPN",       to: ["pp"]},
-  {k: "tm",   ic: "db",     t: "Transfermarkt",  s: "players · values",       to: ["hk"]},
-  {k: "fact", ic: "shield", t: "Fact sources",   s: "2+ per claim",           to: ["ta"]},
-  {k: "cl",   ic: "pen",    t: "Claude",         s: "subscription, headless", to: ["pp", "hk", "ta"]},
-  {k: "cx",   ic: "brush",  t: "Codex",          s: "paints every set",       to: ["ta", "yt"]},
-  {k: "vo",   ic: "mic",    t: "Voice",          s: "Kokoro narration",       to: ["ta"]},
-  {k: "clk",  ic: "clock",  t: "Watcher clock",  s: "every 2–10 min",         to: ["fg", "pp", "hk", "ta", "yt"]},
+  {k: "fpl",  ic: "chart",  t: "FPL API",       s: "official game data",     to: ["fg", "pp"]},
+  {k: "espn", ic: "globe",  t: "ESPN",          s: "live matches",           to: ["pp", "fg"]},
+  {k: "rss",  ic: "news",   t: "News feeds",    s: "BBC · Sky · ESPN",       to: ["pp"]},
+  {k: "tm",   ic: "db",     t: "Transfermarkt", s: "players · values",       to: ["hk"]},
+  {k: "fact", ic: "shield", t: "Fact sources",  s: "2+ per claim",           to: ["ta"]},
+  {k: "cl",   ic: "pen",    t: "Claude",        s: "writes captions & films", to: ["pp", "hk", "ta"]},
+  {k: "cx",   ic: "brush",  t: "Codex",         s: "paints every set",       to: ["ta", "yt"]},
+  {k: "vo",   ic: "mic",    t: "Voice",         s: "Kokoro narration",       to: ["ta"]},
+  {k: "clk",  ic: "clock",  t: "Watcher clock", s: "every 2–10 min",         to: ["fg", "pp", "hk", "ta", "yt"]},
 ];
-
 /* ───────── helpers ───────── */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -410,7 +333,7 @@ async function loadRuns() {
       if (r.status === 304) { S.runs[repo] = S.etag[url].data; return; }
       if (!r.ok) throw new Error(r.status === 403 ? "GitHub hourly limit" : "HTTP " + r.status);
       const d = await r.json();
-      const list = (d.workflow_runs || []).map(x => ({file: x.path.split("/").pop(), status: x.status, concl: x.conclusion,
+      const list = (d.workflow_runs || []).map(x => ({id: x.id, file: x.path.split("/").pop(), status: x.status, concl: x.conclusion,
         at: x.run_started_at || x.created_at, upd: x.updated_at, url: x.html_url, title: x.display_title}));
       S.runs[repo] = list;
       const et = r.headers.get("etag"); if (et) S.etag[url] = {etag: et, data: list};
@@ -428,111 +351,7 @@ function wfState(repo, files) {
   return {c: last.concl === "success" ? "ok" : "bad", text: (last.concl === "success" ? "ok · " : last.concl + " · ") + ago(last.upd), r: last};
 }
 
-/* ───────── panels ───────── */
-const P = id => (S.data?.projects || []).find(p => p.id === id) || null;
-function station(i, s) {
-  return `<div class="st ${s.cls || ""} ${s.lamp === "run" ? "running" : ""}" title="${esc(s.tip || "")}">
-    <div class="n">${String(i + 1).padStart(2, "0")}<span class="lamp ${lampCls(s.lamp)}"></span></div>
-    <div class="t">${esc(s.t)}</div><div class="d">${esc(s.d)}</div>${s.live ? `<div class="live">${esc(s.live)}</div>` : ""}</div>`;
-}
-function head(id, p, name, handle, igUrl) {
-  const lvl = p?.health?.level || "", txt = p?.health?.text || (S.data ? "no report" : "loading…");
-  return `<div class="head"><img class="logo" src="${LOGO[id]}" alt="${esc(name)} logo">
-    <div><div class="nm">${esc(name)}</div><div class="hd">${esc(handle)}</div></div>
-    <div class="hs"><span class="tag"><span class="lamp ${lampCls(lvl)}"></span>${esc(txt)}</span>
-    ${igUrl ? `<a href="${esc(igUrl)}" target="_blank" rel="noopener">open page ↗</a>` : ""}</div></div>`;
-}
-function counters(p, pick) {
-  const stats = (p?.stats || []).filter(s => !pick || pick.some(k => s.label.toLowerCase().startsWith(k)));
-  if (!stats.length) return `<div class="counters"><div class="ctr"><div class="v">—</div><div class="k">waiting for data</div></div></div>`;
-  return `<div class="counters">${stats.slice(0, 4).map(s => `<div class="ctr"><div class="v">${esc(s.value)}</div><div class="k">${esc(s.label)}</div></div>`).join("")}</div>`;
-}
-function outBoxes(p, n = 3) {
-  const nx = (p?.upcoming || []).slice(0, n), ps = (p?.posted || []).slice(0, n);
-  const row = (x, link) => `<div class="row"><time>${whenS(x.at)}</time><span>${link && x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.label)}</a>` : esc(x.title || x.label)}${x.note ? ` <em style="opacity:.65">· ${esc(x.note)}</em>` : ""}</span></div>`;
-  return `<div class="out"><div class="box"><div class="lbl">Next off the line</div>${nx.length ? nx.map(x => row(x)).join("") : '<div class="row">nothing scheduled</div>'}</div>
-    <div class="box"><div class="lbl">Just shipped</div>${ps.length ? ps.map(x => row(x, true)).join("") : '<div class="row">nothing yet today</div>'}</div></div>`;
-}
-const health2lamp = l => l === "bad" ? "bad" : l === "warn" ? "warn" : l ? "ok" : "";
-const watchLamp = repo => { const w = wfState(repo, ["watch.yml"]); return w.c === "run" ? "ok" : w.c; };
 
-function renderFG() {
-  const p = P("fg"), repo = REPOS.fg, run = wfState(repo, MAINWF.fg), today = stat(p, "Posted today"), look = (p?.posted?.[0]?.sub || "").match(/(\w+) look/);
-  const dl = (p?.stats || []).find(s => /deadline/i.test(s.label));
-  const st = [
-    {t: "Watcher", d: "every 10 min · Cairo schedule + FPL deadlines", lamp: watchLamp(repo), live: wfState(repo, ["watch.yml"]).c === "run" ? "on duty" : "between shifts"},
-    {t: "FPL data", d: "official FPL API (+ ESPN for 'Old enemies')", lamp: health2lamp(p?.health?.level), live: dl ? `${dl.label}: ${dl.value}` : ""},
-    {t: "Post selector", d: "11+ post types: prices, injuries, buy/sell, captain…", lamp: p?.next ? "ok" : "", live: p?.next ? `${p.next.label} · ${whenS(p.next.at)}` : ""},
-    {t: "Look picker", d: "comic · guru · stadium · fireball · tactics", lamp: "ok", live: look ? `last: ${look[1]} look` : ""},
-    {t: "Render", d: "Jinja HTML → Chromium → 1080×1350", lamp: run.c, live: run.text},
-    {t: "Gate", d: "min gap · quiet hours · hold while live", cls: "gate", lamp: "ok", live: "open"},
-    {t: "Publish", d: "GitHub Pages → Instagram Graph API → Story", lamp: run.c === "bad" ? "bad" : "ok", live: p?.last_post ? "last " + ago(p.last_post) : ""},
-    {t: "Memory", d: "state/posted.json", lamp: "ok", live: today != null ? `${today} today · ${p?.yesterday ?? "—"} yesterday` : ""},
-  ];
-  $("#fg").className = "line l-fg" + (run.c === "run" ? " busy" : "");
-  $("#fg").innerHTML = head("fg", p, "Fantasy Guru", "@fantasy_guru94", p?.ig) + counters(p) +
-    `<div class="belt">${st.map((s, i) => station(i, s)).join("")}</div><div class="conveyor"></div>` + outBoxes(p);
-}
-function renderPP() {
-  const p = P("pp"), repo = REPOS.pp, run = wfState(repo, MAINWF.pp), live = (p?.upcoming || []).filter(u => u.state === "live");
-  const st = [
-    {t: "Watcher", d: "awake every 2–3 min", lamp: watchLamp(repo), live: wfState(repo, ["watch.yml"]).c === "run" ? "on duty" : "between shifts"},
-    {t: "Live match feed", d: "ESPN + FPL: half-time, full-time, MVPs", lamp: live.length ? "run" : "ok", live: live.length ? live.map(u => `${u.label} ${u.note.split("·").pop().trim()}`).join(" · ") : "no match on now"},
-    {t: "News feeds", d: "BBC · Sky Sports · ESPN, most-reported story", lamp: "ok", live: ""},
-    {t: "Writer", d: "Claude headless captions, template fallback", lamp: "ok", live: ""},
-    {t: "Render card", d: "HTML → JPEG, navy + pulse green", lamp: run.c, live: run.text},
-    {t: "Retry valve", d: "FPL 403 → 4 tries, watcher retries in 3 min", cls: "gate", lamp: run.c === "bad" ? "bad" : "ok", live: run.c === "bad" ? "retrying" : "open"},
-    {t: "Publish", d: "Pages → Graph API → Story", lamp: run.c === "bad" ? "bad" : "ok", live: p?.last_post ? "last " + ago(p.last_post) : ""},
-    {t: "Memory", d: "state save, never twice", lamp: "ok", live: `${stat(p, "Posted today") ?? "—"} today · ${p?.yesterday ?? "—"} yesterday`},
-  ];
-  $("#pp").className = "line l-pp" + (run.c === "run" || live.length ? " busy" : "");
-  $("#pp").innerHTML = head("pp", p, "PITCH PULSE", "@pitchpulse_1994", p?.ig) + counters(p) +
-    `<div class="belt">${st.map((s, i) => station(i, s)).join("")}</div>
-     <svg class="ecg" viewBox="0 0 600 30" preserveAspectRatio="none"><path d="M0 18 H180 L196 4 L214 28 L226 18 H600"/><circle cx="592" cy="18" r="5"/></svg>` + outBoxes(p);
-}
-function renderHK() {
-  const p = P("hk"), repo = REPOS.hk, run = wfState(repo, MAINWF.hk), q = num(stat(p, "In queue")), cap = 20;
-  const slots = ["10:00", "13:00", "16:00", "19:00", "22:00"];
-  const postedHours = (p?.posted || []).filter(x => dayKey(x.at) === today()).map(x => +hm(x.at).slice(0, 2));
-  const nextH = p?.next ? +hm(p.next.at).slice(0, 2) : null;
-  const slotHtml = slots.map(s => { const h = +s.slice(0, 2); const done = postedHours.some(x => x >= h && x < h + 2);
-    return `<b class="${done ? "done" : (h === nextH && dayKey(p.next.at) === today()) ? "nextslot" : ""}">${s.slice(0, 2)}</b>`; }).join("");
-  const skipped = (p?.issues || []).find(i => /skipped/i.test(i.text));
-  const topGame = (p?.works || [])[0];
-  const st = [
-    {t: "PC queue task", d: "'hakam-bot queue' refills every 6 h", lamp: q > 0 ? "ok" : "bad", live: `${q} reels ready`},
-    {t: "Transfermarkt", d: "player careers + market values", lamp: skipped ? "warn" : "ok", live: skipped ? skipped.text : "clean"},
-    {t: "Game press", d: "من اللاعب؟ · أغلى ولا أرخص؟ · مين الغريب؟ · خمّن النادي · صح ولا غلط؟", cls: "card-y", lamp: "ok", live: topGame ? `best: ${topGame.label} (${topGame.avg_likes}♥)` : ""},
-    {t: "Render reel", d: "1080×1920 · 30 fps · café menu board", lamp: "ok", live: ""},
-    {t: "Queue silo", d: "about 4 days of reels", lamp: q >= 10 ? "ok" : q > 0 ? "warn" : "bad",
-     live: "", extra: `<div class="gauge"><i style="width:${Math.min(100, q / cap * 100)}%;background:${q >= 10 ? "#2fd27a" : q > 0 ? "#f2a900" : "#ff4d4d"}"></i></div>`},
-    {t: "Slots", d: "Cairo time", cls: "gate", lamp: "ok", extra: `<div class="slots">${slotHtml}</div>`},
-    {t: "Publish", d: "Instagram Reel ↓ + YouTube Short", cls: "card-r", lamp: run.c, live: run.text},
-    {t: "Memory", d: "publish guard + state", lamp: "ok", live: `${stat(p, "Posted today") ?? "—"} today · ${p?.yesterday ?? "—"} yesterday`},
-  ];
-  $("#hk").className = "line l-hk" + (run.c === "run" ? " busy" : "");
-  $("#hk").innerHTML = head("hk", p, "حكم القهاوي", "@7akamelahawy", p?.ig) + counters(p) +
-    `<div class="belt">${st.map((s, i) => station(i, s).replace(/<\/div>$/, (s.extra || "") + "</div>")).join("")}</div><div class="conveyor"></div>` + outBoxes(p);
-}
-function renderTA() {
-  const p = P("ta"), repo = REPOS.ta, run = wfState(repo, MAINWF.ta);
-  const ready = stat(p, "Films ready") || "—", rN = num(String(ready).split("/")[0]), rCap = num(String(ready).split("/")[1]) || 14;
-  const checking = stat(p, "Being checked"), making = stat(p, "Being made"), posted = stat(p, "Films posted");
-  const st = [
-    {t: "1 · Waiting", d: "story folders, every claim sourced", cls: "folder", lamp: num(checking) ? "ok" : "warn", live: `${checking ?? "—"} stories in check`},
-    {t: "Fact-check gate", d: "fresh agents open every link → VERIFIED.md / REJECT.md", cls: "gate", lamp: "ok", live: "auto-approve after check"},
-    {t: "2 · Approved", d: "the PC makes it", cls: "folder", lamp: num(making) ? "run" : "ok", live: `${making ?? "—"} being made`},
-    {t: "Autopilot", d: "PC every 6 h: WRITE (Claude) → PAINT (Codex) → FINISH", lamp: num(making) ? "run" : "ok", live: ""},
-    {t: "Film engine", d: "own film.py → intro + outro → cover → checks → GitHub release", lamp: "ok", live: ""},
-    {t: "3 · Made", d: "posts by itself", cls: "folder", lamp: rN >= 7 ? "ok" : rN > 0 ? "warn" : "bad", live: `${ready} days in reserve`,
-     extra: `<div class="gauge"><i style="width:${Math.min(100, rN / rCap * 100)}%;background:${rN >= 7 ? "#2fd27a" : rN > 0 ? "#ffd23f" : "#ff4d4d"}"></i></div>`},
-    {t: "Publish 18:00", d: "Instagram Reel ↓ + YouTube film", lamp: run.c, live: run.text},
-    {t: "4 · Posted", d: "the archive", cls: "folder", lamp: "ok", live: `${posted ?? "—"} films out`},
-  ];
-  $("#ta").className = "line l-ta" + (run.c === "run" || num(making) ? " busy" : "");
-  $("#ta").innerHTML = head("ta", p, "Toon Ammar", "@toonammar", p?.ig) + counters(p, ["films ready", "being checked", "being made", "films posted"]) +
-    `<div class="belt">${st.map((s, i) => station(i, s).replace(/<\/div>$/, (s.extra || "") + "</div>")).join("")}</div><div class="conveyor"></div>` + outBoxes(p, 2);
-}
 function nextFriday() {   // weekly.yml: Fri 17:30 and 19:30 UTC
   const n = new Date(); const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 17, 30));
   while (d.getUTCDay() !== 5 || d < n) d.setUTCDate(d.getUTCDate() + 1);
@@ -546,139 +365,271 @@ function dial(used, cap) {
     <line x1="85" y1="82" x2="${(85 + 52 * Math.cos(a)).toFixed(1)}" y2="${(82 - 52 * Math.sin(a)).toFixed(1)}" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/>
     <circle cx="85" cy="82" r="6" fill="#f6ead2"/><text x="85" y="99" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#e8b85a">${used.toLocaleString()} / ${cap.toLocaleString()}</text></svg>`;
 }
-function renderYT() {
+
+const P = id => (S.data?.projects || []).find(p => p.id === id) || null;
+const hl = l => l === "bad" ? "bad" : l === "warn" ? "warn" : l ? "ok" : "";
+const ICP = {
+  ig: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
+  yt: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+};
+const plat = (k, title, sub, url, id) => `<a class="pl ${k}" ${id ? `id="${id}"` : ""} href="${esc(url || "#")}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICP[k]}</svg><div>${title}<small>${sub}</small></div></a>`;
+
+function brandCard(id, p, nameHtml, handle, nums) {
+  const nx = (p?.upcoming || []).find(u => new Date(u.at) > Date.now() - 3 * 3600e3), last = (p?.posted || [])[0];
+  return `<div class="cell brand b-${id}">
+    <div class="top"><img class="logo" src="${LOGO[id]}" alt="${esc(NAMES[id])} logo"><div><div class="nm">${nameHtml}</div><div class="hd">${esc(handle)}</div></div></div>
+    <span class="tag"><span class="lamp ${hl(p?.health?.level)}"></span><span>${esc(p?.health?.text || (S.data ? "no report" : "loading…"))}</span></span>
+    <div class="nums">${nums.map(([k, v]) => `<div><b>${esc(v ?? "—")}</b><small>${esc(k)}</small></div>`).join("")}</div>
+    <div class="nl">Next: ${nx ? `<time>${whenS(nx.at)}</time> ${esc(nx.label)}` : "—"}</div>
+    <div class="nl">Last: ${last ? `<time>${whenS(last.at)}</time> ${last.url ? `<a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.title)}</a>` : esc(last.title)}` : "—"}</div>
+  </div>`;
+}
+const step = (id, s) => `<div class="cell step" style="--bc:${BRAND[id]}"><div class="tt">${esc(s.t)}<span class="lamp ${s.lamp || ""}"></span></div>
+  <div class="d">${esc(s.d)}</div>${s.lv ? `<div class="lv">${esc(s.lv)}</div>` : ""}${s.x || ""}</div>`;
+const outCell = html => `<div class="cell out">${html}</div>`;
+const watchOn = repo => wfState(repo, ["watch.yml"]).c === "run";
+
+function rowFG() {
+  const p = P("fg"), r = wfState(REPOS.fg, MAINWF.fg), dl = (p?.stats || []).find(s => /deadline/i.test(s.label));
+  const look = (p?.posted?.[0]?.sub || "").match(/(\w+) look/);
+  $("#row-fg").innerHTML = brandCard("fg", p, "FANTASY GURU", "@fantasy_guru94", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["failed", stat(p, "Failed runs")]]) +
+    step("fg", {t: "By the clock", d: "A watcher checks every 10 min: daily slots + FPL deadlines (Cairo time).", lamp: watchOn(REPOS.fg) ? "ok" : "", lv: dl ? `${dl.label}: ${dl.value}` : ""}) +
+    step("fg", {t: "FPL picture posts", d: "Reads the official FPL data and draws prices, injuries, captains, round-ups… in 5 looks.", lamp: r.c, lv: look ? `last look: ${look[1]}` : r.text}) +
+    step("fg", {t: "Spacing rules", d: "Keeps a gap between posts, quiet hours, no buy advice while matches are live.", lamp: "ok", lv: "gate open"}) +
+    step("fg", {t: "Post + Story", d: "Published through the Instagram API; recorded so it never posts twice.", lamp: r.c === "bad" ? "bad" : "ok", lv: p?.last_post ? "last " + ago(p.last_post) : ""}) +
+    outCell(plat("ig", "Instagram", "post + story", p?.ig));
+}
+function rowPP() {
+  const p = P("pp"), r = wfState(REPOS.pp, MAINWF.pp), live = (p?.upcoming || []).filter(u => u.state === "live");
+  $("#row-pp").innerHTML = brandCard("pp", p, "PITCH PULSE", "@pitchpulse_1994", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["live now", stat(p, "Live now")]]) +
+    step("pp", {t: "When a match moves", d: "Half-time and full-time of every big match, plus the day's fixtures.", lamp: live.length ? "run" : (watchOn(REPOS.pp) ? "ok" : ""), lv: live.length ? live.map(u => `${u.label} ${u.note.split("·").pop().trim()}`).join(" · ") : "no match live"}) +
+    step("pp", {t: "Score card", d: "ESPN + FPL numbers into a navy card; Claude writes the caption from the reports.", lamp: r.c, lv: r.text}) +
+    step("pp", {t: "Retry valve", d: "If FPL or ESPN refuse, it tries 4 times, then again 3 min later.", lamp: r.c === "bad" ? "bad" : "ok", lv: r.c === "bad" ? "retrying" : "open"}) +
+    step("pp", {t: "Post + Story", d: "Published through the Instagram API; never twice.", lamp: r.c === "bad" ? "bad" : "ok", lv: p?.last_post ? "last " + ago(p.last_post) : ""}) +
+    outCell(plat("ig", "Instagram", "post + story", p?.ig));
+}
+function rowHK() {
+  const p = P("hk"), r = wfState(REPOS.hk, MAINWF.hk), q = num(stat(p, "In queue"));
+  const hrs = (p?.posted || []).filter(x => dayKey(x.at) === today()).map(x => +hm(x.at).slice(0, 2));
+  const nxH = p?.next && dayKey(p.next.at) === today() ? +hm(p.next.at).slice(0, 2) : null;
+  const slots = [10, 13, 16, 19, 22].map(h => `<b class="${hrs.some(x => x >= h && x < h + 2) ? "done" : h === nxH ? "nx" : ""}">${h}</b>`).join("");
+  const skipped = (p?.issues || []).find(i => /skipped/i.test(i.text));
+  $("#row-hk").innerHTML = brandCard("hk", p, "حكم القهاوي", "@7akamelahawy", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["in queue", stat(p, "In queue")]]) +
+    step("hk", {t: "5 slots a day", d: "Posts at 10 · 13 · 16 · 19 · 22 Cairo. The PC refills the queue every 6 h.", lamp: watchOn(REPOS.hk) ? "ok" : "", x: `<div class="slots">${slots}</div>`}) +
+    step("hk", {t: "Quiz reels", d: "Transfermarkt careers and values into 5 games: من اللاعب؟ · أغلى ولا أرخص؟ · مين الغريب؟ · خمّن النادي · صح ولا غلط؟", lamp: q > 0 ? "ok" : "bad", lv: `${q} reels ready`,
+      x: `<div class="gauge"><i style="width:${Math.min(100, q / 20 * 100)}%;background:${q >= 10 ? "#2fd27a" : q > 0 ? "#f2a900" : "#ff4d4d"}"></i></div>`}) +
+    step("hk", {t: "Quality check", d: "Players with weak data are dropped before the reel is made.", lamp: skipped ? "warn" : "ok", lv: skipped ? skipped.text : "all clean"}) +
+    step("hk", {t: "Reel + Short", d: "Instagram Reel, and the same reel to YouTube as a Short.", lamp: r.c, lv: r.text}) +
+    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "Short ↓ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-hk"));
+}
+function rowTA() {
+  const p = P("ta"), r = wfState(REPOS.ta, MAINWF.ta), ready = stat(p, "Films ready") || "—";
+  const rN = num(String(ready).split("/")[0]), rCap = num(String(ready).split("/")[1]) || 14;
+  $("#row-ta").innerHTML = brandCard("ta", p, "TOON AMMAR", "@toonammar", [["ready", ready], ["checking", stat(p, "Being checked")], ["posted", stat(p, "Films posted")]]) +
+    step("ta", {t: "Every day 18:00", d: "One film a day. The PC autopilot works every 6 h to keep films ready.", lamp: "ok", lv: p?.next ? `next: ${p.next.label}` : ""}) +
+    step("ta", {t: "Cartoon film", d: "Claude writes the true story, Codex paints the sets, a voice narrates, the engine animates.", lamp: num(stat(p, "Being made")) ? "run" : "ok", lv: `${stat(p, "Being made") ?? "—"} being made`}) +
+    step("ta", {t: "Fact-check", d: "Fresh agents open every source link; only a VERIFIED story is made.", lamp: rN >= 7 ? "ok" : rN > 0 ? "warn" : "bad", lv: `${ready} days of films ready`,
+      x: `<div class="gauge"><i style="width:${Math.min(100, rN / rCap * 100)}%;background:${rN >= 7 ? "#2fd27a" : rN > 0 ? "#ffd23f" : "#ff4d4d"}"></i></div>`}) +
+    step("ta", {t: "Reel + film", d: "Instagram Reel, and the film to the YouTube playlist.", lamp: r.c, lv: r.text}) +
+    outCell(plat("ig", "Instagram", "reel", p?.ig) + plat("yt", "YouTube", "film ↓ حكاوي عمار", "https://www.youtube.com/@7akamelahawy", "pl-ta"));
+}
+function rowYT() {
   const p = P("yt"), up = num(stat(p, "Uploaded today")), wk = wfState(REPOS.yt, MAINWF.yt);
-  const posted = p?.posted || [], shorts = posted.filter(x => /#shorts/i.test(x.title)), films = posted.filter(x => !/#shorts/i.test(x.title));
-  const pl = name => { const w = (p?.warnings || []).find(x => x.text.includes("Playlist " + name)); return w ? (w.text.match(/(\d+)\s+videos?/) || [])[1] : null; };
-  const row = x => `<div class="row"><time>${whenS(x.at)}</time><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><em style="opacity:.6;flex:none">${esc(x.sub || "")}</em></div>`;
-  const fri = nextFriday(), hrs = Math.round((fri - Date.now()) / 3600e3);
-  const notes = (p?.warnings || []).filter(w => !/^Playlist/.test(w.text));
-  $("#yt").innerHTML = `<div class="ythead">
-      <img class="logo" src="${LOGO.yt}" alt="حكاوي عمار logo">
-      <div><div class="ytname"><span class="ar">حكاوي عمار</span> <span class="sep">|</span> AMMAR'S TALES</div><div class="ytsub">YOUTUBE · @7akamelahawy · FOOTBALL STORIES</div></div>
-      <div class="hs" style="margin-left:auto"><span class="tag"><span class="lamp ${lampCls(p?.health?.level)}"></span>${esc(p?.health?.text || "loading…")}</span></div></div>
-    <div class="ytbody">
-      <div class="lane press"><div class="from">Friday press · 4K · YouTube only</div><h4>اختبار الأسبوع + Storybook</h4>
-        <div class="big">${hrs >= 24 ? Math.floor(hrs / 24) + "d " + (hrs % 24) + "h" : hrs + "h"}</div>
-        <div class="from" style="margin-top:4px">until Fri ${hm(fri)} Cairo · last run: ${esc(wk.text)}</div></div>
-      <div class="lane"><div class="from">Upload quota (estimate · resets 10:00 Cairo)</div>${dial(up * UNITS_PER_UPLOAD, 10000)}
-        <div class="cnt" style="justify-content:center"><div>${esc(stat(p, "Subscribers") ?? "—")}<small>subscribers</small></div><div>${esc(stat(p, "Channel views") ?? "—")}<small>views</small></div><div>${up}<small>uploads</small></div></div></div>
-      <div class="lane" id="yl-hk"><div class="from">↓ from حكم القهاوي · Shorts · max 4 a day</div><h4>حكم القهاوي</h4>
-        <div class="cnt"><div>${shorts.filter(x => dayKey(x.at) === today()).length}<small>today</small></div><div>${pl("حكم القهاوي") ?? "—"}<small>in playlist</small></div></div>
-        <div class="lst">${shorts.slice(0, 3).map(row).join("") || '<div class="row">none yet</div>'}</div></div>
-      <div class="lane" id="yl-ta"><div class="from">↓ from Toon Ammar · 1 film a day</div><h4>حكاوي عمار · Toon Ammar</h4>
-        <div class="cnt"><div>${films.filter(x => dayKey(x.at) === today()).length}<small>today</small></div><div>${pl("حكاوي عمار") ?? "—"}<small>in playlist</small></div></div>
-        <div class="lst">${films.slice(0, 3).map(row).join("") || '<div class="row">today\'s film shows here once it is up</div>'}</div></div>
-      ${notes.length ? `<div class="yt-warn">${notes.map(w => `<span class="${w.level === "warn" || w.level === "bad" ? "w" : ""}">${esc(w.text)}</span>`).join("")}</div>` : ""}
-    </div>`;
+  const posted = p?.posted || [], shorts = posted.filter(x => /#shorts/i.test(x.title) && dayKey(x.at) === today()).length;
+  const films = posted.filter(x => !/#shorts/i.test(x.title) && dayKey(x.at) === today()).length;
+  const fri = nextFriday(), hrs = Math.round((fri - Date.now()) / 3600e3), used = up * UNITS_PER_UPLOAD, f = used / 10000;
+  const notyet = (p?.warnings || []).find(w => w.level === "warn" || w.level === "bad");
+  $("#row-yt").innerHTML = brandCard("yt", p, `<span class="ar">حكاوي عمار</span> | AMMAR'S TALES`, "YouTube · @7akamelahawy", [["subs", stat(p, "Subscribers")], ["views", stat(p, "Channel views")], ["uploads", up]]) +
+    step("yt", {t: "Gets the uploads", d: "Shorts from حكم القهاوي and the daily film from Toon Ammar arrive here (red lines).", lamp: notyet ? "warn" : "ok", lv: notyet ? notyet.text : `today: ${shorts} Shorts · ${films} film`}) +
+    step("yt", {t: "Friday long videos", d: "Every Friday two 4K videos: «اختبار الأسبوع» quiz + the Toon storybook.", lamp: wk.c, lv: `in ${hrs >= 24 ? Math.floor(hrs / 24) + "d " + (hrs % 24) + "h" : hrs + "h"} · Fri ${hm(fri)}`}) +
+    step("yt", {t: "Daily upload limit", d: "YouTube allows about 6 uploads a day (est.); resets 10:00 Cairo.", lamp: f > .9 ? "warn" : "ok", lv: `${used.toLocaleString()} / 10,000 units`,
+      x: `<div class="gauge"><i style="width:${Math.min(100, f * 100)}%;background:${f > .9 ? "#ff4d4d" : f > .75 ? "#f2a900" : "#2fd27a"}"></i></div>`}) +
+    step("yt", {t: "Two playlists", d: "«حكم القهاوي» Shorts and «حكاوي عمار» films on one channel.", lamp: "ok", lv: (p?.warnings || []).filter(w => /^Playlist/.test(w.text)).map(w => w.text.replace("Playlist ", "")).join(" · ")}) +
+    outCell(plat("yt", "YouTube", "Shorts · films · long", "https://www.youtube.com/@7akamelahawy", "pl-ytin"));
 }
-function renderIntake() {
-  $("#intake").innerHTML = HOPPERS.map(h => `<div class="hop" id="hop-${h.k}">${svgI(h.ic)}<b>${h.t}</b><small>${h.s}</small>
-    <div class="dots">${h.to.map(t => `<i style="background:${BRAND[t]}" title="feeds ${t}"></i>`).join("")}</div></div>`).join("");
-}
-function renderCore() {
+function renderFactory() {
   const ps = S.data?.projects || [];
   let watchers = 0, jobs = 0;
-  for (const [repo, list] of Object.entries(S.runs)) for (const r of list) if (r.status !== "completed") (r.file === "watch.yml" ? watchers++ : jobs++);
+  for (const list of Object.values(S.runs)) for (const r of list) if (r.status !== "completed" && Date.now() - new Date(r.at) < 6 * 3600e3) (r.file === "watch.yml" ? watchers++ : jobs++);
   const fails = ps.reduce((a, p) => a + num(stat(p, "Failed runs")), 0);
-  const shipped = ps.filter(p => p.id !== "yt").reduce((a, p) => a + num(stat(p, "Posted today")), 0) + num(stat(P("yt"), "Uploaded today"));
-  $("#c-sense").textContent = S.runsAt || Object.keys(S.runs).length ? watchers : "—";
-  $("#c-make").textContent = S.runsAt || Object.keys(S.runs).length ? jobs : "—";
-  $("#c-guard").textContent = S.data ? fails : "—";
-  $("#c-guardbox").classList.toggle("bad", fails > 0);
-  $("#odo").innerHTML = String(S.data ? shipped : 0).padStart(3, "0").split("").map(c => `<span>${c}</span>`).join("");
-  $("#h-out").textContent = S.data ? shipped : "—";
-  const lv = ps.map(p => p.health?.level);
-  const worst = lv.includes("bad") ? "bad" : lv.includes("warn") ? "warn" : ps.length ? "ok" : "";
-  $("#h-lamp").className = "lamp " + lampCls(worst);
-  const NAMES = {fg: "Fantasy Guru", pp: "Pitch Pulse", hk: "حكم القهاوي", ta: "Toon Ammar", yt: "YouTube"};
-  $("#h-htext").textContent = !ps.length ? "—" : worst === "ok" ? "All lines running" : ps.filter(p => p.health?.level === worst).map(p => `${NAMES[p.id] || p.id}: ${p.health.text}`).join(" · ");
-  const LINE = {"fantasyguru": "fg", "akhbar": "pp", "agents-dashboard": null};
-  const jobsNow = [];
-  for (const [repo, list] of Object.entries(S.runs)) for (const r of list) if (r.status !== "completed" && r.file !== "watch.yml" && Date.now() - new Date(r.at) < 6 * 3600e3) {
-    const id = /dashboard/.test(r.file) ? null : repo === "7akamelahawy" ? (r.file === "toon.yml" ? "ta" : r.file === "weekly.yml" ? "yt" : "hk") : LINE[repo];
-    jobsNow.push(`<div class="r"><i style="background:${id ? BRAND[id] : "#a9b4bf"}"></i><time>${ago(r.at).replace(" ago", "")}</time><span>${esc(id ? NAMES[id] : "Control room")} · ${esc(r.file.replace(/\.ya?ml$/, ""))} · ${esc(r.status.replace("_", " "))}</span></div>`);
-  }
-  $("#c-jobs").innerHTML = jobsNow.join("") || '<div class="r" style="color:var(--mute)">all machines idle</div>';
-  const nx = ps.flatMap(p => (p.upcoming || []).filter(u => u.state !== "live" && new Date(u.at) > Date.now()).map(u => ({...u, id: p.id}))).sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 6);
+  const have = Object.keys(S.runs).length > 0;
+  $("#c-watch").textContent = have ? watchers : "—"; $("#c-jobs").textContent = have ? jobs : "—";
+  $("#c-fail").textContent = S.data ? fails : "—"; $("#c-failbox").classList.toggle("bad", fails > 0);
+  const nx = ps.flatMap(p => (p.upcoming || []).filter(u => u.state !== "live" && new Date(u.at) > Date.now()).map(u => ({...u, id: p.id})))
+    .sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 5);
   $("#c-next").innerHTML = nx.map(u => `<div class="r"><i style="background:${BRAND[u.id]}"></i><time>${whenS(u.at)}</time><span>${esc(NAMES[u.id])} · ${esc(u.label)}</span></div>`).join("") || '<div class="r" style="color:var(--mute)">nothing scheduled</div>';
-  
+  // banner
+  const shipped = ps.filter(p => p.id !== "yt").reduce((a, p) => a + num(stat(p, "Posted today")), 0) + num(stat(P("yt"), "Uploaded today"));
+  $("#h-out").textContent = S.data ? shipped : "—";
+  const lv = ps.map(p => p.health?.level), worst = lv.includes("bad") ? "bad" : lv.includes("warn") ? "warn" : ps.length ? "ok" : "";
+  $("#h-lamp").className = "lamp " + hl(worst);
+  $("#h-htext").textContent = !ps.length ? "loading…" : worst === "ok" ? "All lines running" : ps.filter(p => p.health?.level === worst).map(p => `${NAMES[p.id]}: ${p.health.text}`).join(" · ");
+}
+function renderIns() {
+  $("#ins").innerHTML = HOPPERS.map(h => `<div class="inp">${svgI(h.ic, "")}<div><b>${h.t}</b><small>${h.s}</small></div>
+    <div class="dots">${h.to.map(t => `<i style="background:${BRAND[t]}" title="used by ${esc(NAMES[t])}"></i>`).join("")}</div></div>`).join("");
 }
 function nextReport() {
   const now = Date.now();
   for (let d = 0; d < 2; d++) for (const h of [9, 14, 21]) {
-    const base = new Date(now + d * 86400e3); const ds = dayKey(base);
-    const t = new Date(ds + "T" + String(h).padStart(2, "0") + ":00:00+02:00");   // Cairo is UTC+2 in winter
+    const t = new Date(dayKey(now + d * 86400e3) + "T" + String(h).padStart(2, "0") + ":00:00+02:00");
     if (t > now) return t;
   }
 }
 function renderTower() {
-  const ps = S.data?.projects || [];
-  const alarms = [];
+  const ps = S.data?.projects || [], alarms = [];
   for (const p of ps) {
     for (const w of p.warnings || []) if (w.level !== "info") alarms.push([p.id, w.level, w.text]);
     for (const i of p.issues || []) alarms.push([p.id, i.info ? "info" : "bad", i.text]);
   }
-  const dash = wfState("agents-dashboard", null), rep = nextReport();
-  const anyBad = alarms.some(a => a[1] === "bad"), anyWarn = alarms.some(a => a[1] === "warn");
+  const rep = nextReport(), anyBad = alarms.some(a => a[1] === "bad"), anyWarn = alarms.some(a => a[1] === "warn");
   $("#tower").innerHTML = `
-    <div class="tw"><span class="lamp ${S.data ? (Date.now() - new Date(S.data.updated) < 25 * 60e3 ? "ok" : "warn") : ""}"></span><div><b>Control room</b><small>agents report rebuilt every 10 min</small>
+    <div class="tw"><span class="lamp ${S.data ? (Date.now() - new Date(S.data.updated) < 25 * 60e3 ? "ok" : "warn") : ""}"></span><div><b>Control room</b><small>the agents' report, rebuilt every 10 min</small>
       <div class="v">report ${S.data ? ago(S.data.updated) : "—"} · <a href="control-room.html" style="color:var(--cyan)">open ↗</a></div></div></div>
-    <div class="tw"><span class="lamp ok"></span><div><b>Telegram reports</b><small>09:00 · 14:00 · 21:00 Cairo, plus instant alerts</small><div class="v">next at ${rep ? hm(rep) : "—"} (${rep ? ago(rep) : "—"})</div></div></div>
-    <div class="tw"><span class="lamp ${anyBad ? "bad" : anyWarn ? "warn" : "ok"}"></span><div><b>Retry ladder</b><small>2 → 5 → 10 min, then hourly; 3 h pause if unsure</small><div class="v">${alarms.length ? alarms.length + " alert" + (alarms.length > 1 ? "s" : "") : "nothing to retry"}</div></div></div>
+    <div class="tw"><span class="lamp ok"></span><div><b>Telegram reports</b><small>09:00 · 14:00 · 21:00 Cairo + instant alerts</small><div class="v">next at ${rep ? hm(rep) : "—"} (${rep ? ago(rep) : "—"})</div></div></div>
+    <div class="tw"><span class="lamp ${anyBad ? "bad" : anyWarn ? "warn" : "ok"}"></span><div><b>Retry ladder</b><small>2 → 5 → 10 min, then hourly</small><div class="v">${alarms.length ? alarms.length + " alert" + (alarms.length > 1 ? "s" : "") : "nothing to retry"}</div></div></div>
     <div class="tw" style="display:block"><b>Alarm board</b><div class="alarms">${alarms.length ? alarms.map(([id, l, t]) =>
-      `<div><span class="lamp ${l === "info" ? "" : lampCls(l)}" style="margin-top:5px"></span><span class="who" style="color:${BRAND[id]}">${id.toUpperCase()}</span><span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
+      `<div><span class="lamp ${l === "info" ? "" : hl(l)}" style="margin-top:5px"></span><span class="who" style="color:${BRAND[id]}">${esc(NAMES[id])}</span><span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
 }
 
-/* ───────── pipes ───────── */
-function drawPipes() {
-  const svg = $("#pipes"), floor = $("#floor");
+/* wires: factory → every row (cyan), and حكم القهاوي / Toon Ammar → YouTube (red) */
+function drawWires() {
+  const svg = $("#wires"), board = $("#board");
   if (getComputedStyle(svg).display === "none") return;
-  const F = floor.getBoundingClientRect();
-  const R = el => { const r = el.getBoundingClientRect(); return {l: r.left - F.left, r: r.right - F.left, t: r.top - F.top, b: r.bottom - F.top, cx: (r.left + r.right) / 2 - F.left, cy: (r.top + r.bottom) / 2 - F.top}; };
-  const core = R($("#core")), fg = R($("#fg")), pp = R($("#pp")), hk = R($("#hk")), ta = R($("#ta")), yt = R($("#yt")), tower = R($("#tower"));
-  const busy = id => $("#" + id).classList.contains("busy");
-  const paths = [];
-  const add = (d, cls = "", arrow = true, joint = null) => paths.push({d, cls, arrow, joint});
-  // core → lines
-  const ly = (a) => Math.min(Math.max(a.t + 46, core.t + 30), core.b - 30);
-  add(`M${core.l} ${ly(fg)} H${fg.r}`, busy("fg") ? "" : "slow");
-  add(`M${core.l} ${ly(pp)} H${pp.r}`, busy("pp") ? "" : "slow");
-  add(`M${core.r} ${ly(hk)} H${hk.l}`, busy("hk") ? "" : "slow");
-  add(`M${core.r} ${ly(ta)} H${ta.l}`, busy("ta") ? "" : "slow");
-  // core → YouTube (up)
-  add(`M${core.cx} ${core.t} V${yt.b}`, "slow");
-  // branch pipes up the right gutter: حكم القهاوي → its Shorts lane, Toon Ammar → its film lane
-  const lh = R($("#yl-hk")), lt = R($("#yl-ta")), g1 = hk.r + 14, g2 = hk.r + 28, gap = hk.t - yt.b;
-  add(`M${hk.r} ${hk.t + 46} H${g1} V${yt.b + gap * .7} H${lh.cx} V${yt.b}`, busy("hk") ? "" : "slow");
-  add(`M${ta.r} ${ta.t + 46} H${g2} V${yt.b + gap * .3} H${lt.cx} V${yt.b}`, busy("ta") ? "" : "slow");
-  // core → control tower (reports)
-  add(`M${core.cx} ${core.b} V${tower.t}`, "idle", true);
-  svg.setAttribute("viewBox", `0 0 ${F.width} ${F.height}`);
-  svg.setAttribute("width", F.width); svg.setAttribute("height", F.height);
-  svg.innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M0 0L10 5L0 10z" fill="#3fb6d9"/></marker></defs>` +
-    paths.map(p => `<path class="pipe-rim" d="${p.d}"/>`).join("") + paths.map(p => `<path class="pipe" d="${p.d}"/>`).join("") +
-    paths.map(p => `<path class="flow ${p.cls}" d="${p.d}" ${p.arrow ? 'marker-end="url(#ar)"' : ""}/>`).join("") +
-    paths.filter(p => p.joint).map(p => `<circle class="joint" cx="${p.joint[0]}" cy="${p.joint[1]}" r="9"/>`).join("");
+  const B = board.getBoundingClientRect();
+  const R = el => { const r = el.getBoundingClientRect(); return {l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top, cy: (r.top + r.bottom) / 2 - B.top}; };
+  const f = R($("#factory")), bus = f.r + 24, rows = ["fg", "pp", "hk", "ta", "yt"].map(id => R($("#row-" + id)));
+  const d = [], red = [];
+  d.push(`M${f.r} ${rows[0].cy} H${bus}`); d.push(`M${f.r} ${rows[4].cy} H${bus}`);
+  d.push(`M${bus} ${rows[0].cy} V${rows[4].cy}`);
+  for (const r of rows) d.push(`M${bus} ${r.cy} H${r.l - 2}`);
+  const yin = R($("#pl-ytin")), gx1 = Math.max(R($("#pl-hk")).r, yin.r) + 16, gx2 = gx1 + 12;
+  const h = R($("#pl-hk")), t = R($("#pl-ta"));
+  red.push(`M${h.r} ${h.cy} H${gx2} V${yin.cy - 6} H${yin.r}`);
+  red.push(`M${t.r} ${t.cy} H${gx1} V${yin.cy + 6} H${yin.r}`);
+  svg.setAttribute("viewBox", `0 0 ${B.width} ${B.height}`); svg.setAttribute("width", B.width); svg.setAttribute("height", B.height);
+  svg.innerHTML = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb6d9"/></marker>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4d6d"/></marker></defs>` +
+    d.map(x => `<path class="wire" d="${x}"/>`).join("") + red.map(x => `<path class="wire" d="${x}" style="stroke:#4a2230"/>`).join("") +
+    d.map((x, i) => `<path class="flow" d="${x}" ${i > 2 ? 'marker-end="url(#a)"' : ""}/>`).join("") +
+    red.map(x => `<path class="flow yt" d="${x}" marker-end="url(#ar)"/>`).join("");
 }
 
-/* ───────── loop ───────── */
+
+/* ───────── chat: answers from the live data + GitHub's error notes ───────── */
+const PAGE_OF = (repo, file) => repo === "fantasyguru" ? (/dashboard/.test(file) ? "cr" : "fg") : repo === "akhbar" ? "pp" : repo === "agents-dashboard" ? "cr" :
+  file === "toon.yml" ? "ta" : (file === "weekly.yml" || file === "youtube.yml") ? "yt" : "hk";
+const PNAME = id => id === "cr" ? "Control room" : NAMES[id];
+const WHAT = {"post.yml": "posting", "toon.yml": "daily Toon film", "weekly.yml": "Friday long videos", "editor-check.yml": "AI editor self-test",
+  "tests.yml": "code tests", "stats.yml": "follower stats", "token.yml": "login check", "dashboard-report.yml": "Telegram report", "dashboard.yml": "dashboard rebuild", "goal-review.yml": "goal series (now removed)"};
+const why = new Map();
+async function ghGet(path) {
+  const h = {"Accept": "application/vnd.github+json"}; if (ghToken()) h.Authorization = "Bearer " + ghToken();
+  const r = await fetch("https://api.github.com" + path, {headers: h}); if (!r.ok) throw new Error("GitHub " + r.status); return r.json();
+}
+async function explain(repo, run) {
+  const k = repo + run.id; if (why.has(k)) return why.get(k);
+  let out = {step: "", notes: []};
+  try {
+    const j = await ghGet(`/repos/${OWNER}/${repo}/actions/runs/${run.id}/jobs?per_page=30`);
+    const job = (j.jobs || []).find(x => ["failure", "timed_out"].includes(x.conclusion));
+    if (job) {
+      const st = (job.steps || []).find(x => x.conclusion === "failure");
+      out.step = (job.name || "") + (st ? " → " + st.name : "");
+      try { const a = await ghGet(`/repos/${OWNER}/${repo}/check-runs/${job.id}/annotations`);
+            out.notes = a.filter(x => x.annotation_level === "failure").map(x => x.message).filter(m => m && !/exit code \d|Process completed/.test(m)).slice(0, 2); } catch {}
+    }
+  } catch (e) { out.err = e.message; }
+  why.set(k, out); return out;
+}
+function failures(hours = 24) {
+  const list = [];
+  for (const [repo, runs] of Object.entries(S.runs)) {
+    for (const r of runs) {
+      if (!["failure", "timed_out", "startup_failure"].includes(r.concl) || Date.now() - new Date(r.at) > hours * 3600e3) continue;
+      const later = runs.find(x => x.file === r.file && new Date(x.at) > new Date(r.at) && x.concl === "success");
+      list.push({repo, r, id: PAGE_OF(repo, r.file), fixed: !!later});
+    }
+  }
+  return list.sort((a, b) => new Date(b.r.at) - new Date(a.r.at));
+}
+const hintFor = (f, ex) => {
+  const t = (ex.notes.join(" ") + " " + ex.step).toLowerCase();
+  if (/no valid ai verdict|editorial|hold|verdict/.test(t)) return "The new AI editor that checks each post before it goes out gave no answer, so the post was held (Instagram was never asked, so no double post). It retries by itself.";
+  if (/failed its checks/.test(t)) return "The finished film did not pass the quality checks, so it was not posted. The PC remakes it; the next film in reserve posts instead.";
+  if (/mismatch missed/.test(t)) return "Self-test of the AI editor: it failed to spot a planted mistake. Posts are not affected by this test itself.";
+  if (/connecterror|timeout|connect/.test(t)) return "A network call failed. It is retried on the next run.";
+  if (f.r.file === "goal-review.yml") return "This was the goal-cartoon series, which has been removed: it will not run again.";
+  if (/token|login|oauth|401/.test(t)) return "A login stopped working. Telegram will say which one to renew.";
+  if (/403|rate/.test(t)) return "A service refused for a moment (rate limit). The watcher retries a few minutes later.";
+  if (/publish to instagram/.test(t)) return "It stopped while publishing. Lately that is the new AI editor gate holding a post when it gets no verdict (Instagram was never asked, so nothing posts twice). It retries by itself.";
+  return f.fixed ? "A later run of the same job succeeded, so it already recovered." : "It retries by itself: after 2, 5 and 10 minutes, then hourly.";
+};
+async function answerFailures() {
+  if (!Object.keys(S.runs).length) return "I'm still reading GitHub. Ask again in a few seconds.";
+  const fs = failures(24);
+  if (!fs.length) return "<b>No failures in the last 24 hours.</b> Every job that finished, finished fine.";
+  const open = fs.filter(f => !f.fixed), shown = fs.slice(0, 6);
+  const parts = await Promise.all(shown.map(async f => {
+    const ex = await explain(f.repo, f.r);
+    return `<li><span class="pg" style="color:${BRAND[f.id] || "#a9b4bf"}">${esc(PNAME(f.id))}</span> · ${esc(WHAT[f.r.file] || f.r.file)} · ${whenS(f.r.at)} ${f.fixed ? "· <b>recovered ✓</b>" : "· <b>still failing</b>"}<br>
+      ${ex.step ? `Broke at: <code>${esc(ex.step)}</code><br>` : ex.err ? `<i>GitHub's note could not be read right now (${esc(ex.err)}).</i><br>` : ""}${ex.notes.length ? `GitHub says: <code>${esc(ex.notes[0].slice(0, 220))}</code><br>` : ""}${esc(hintFor(f, ex))}
+      <a href="${esc(f.r.url)}" target="_blank" rel="noopener">open log ↗</a></li>`;
+  }));
+  return `<b>${fs.length} failed run${fs.length > 1 ? "s" : ""} in the last 24 h</b> (${open.length} not recovered yet):<ul>${parts.join("")}</ul>${fs.length > 6 ? `…and ${fs.length - 6} more.` : ""}`;
+}
+function answerStatus() {
+  const ps = S.data?.projects || []; if (!ps.length) return "Still loading the agents' report…";
+  return `<b>Right now:</b><ul>${ps.map(p => `<li><span class="lamp ${hl(p.health?.level)}"></span> <span class="pg" style="color:${BRAND[p.id]}">${esc(NAMES[p.id])}</span>: ${esc(p.health?.text || "")}
+    · ${esc((p.stats || []).slice(0, 2).map(s => s.label + " " + s.value).join(" · "))}${p.next ? ` · next ${whenS(p.next.at)} ${esc(p.next.label)}` : ""}</li>`).join("")}</ul>`;
+}
+function answerNext() {
+  const ps = S.data?.projects || [];
+  const nx = ps.flatMap(p => (p.upcoming || []).filter(u => new Date(u.at) > Date.now() - 3600e3).map(u => ({...u, id: p.id}))).sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 10);
+  return nx.length ? `<b>Coming up (Cairo time):</b><ul>${nx.map(u => `<li>${whenS(u.at)} · <span class="pg" style="color:${BRAND[u.id]}">${esc(NAMES[u.id])}</span> · ${esc(u.label)}${u.note ? ` <i>(${esc(u.note)})</i>` : ""}</li>`).join("")}</ul>` : "Nothing scheduled yet.";
+}
+function answerPage(id) {
+  const p = P(id); if (!p) return "No report for that page yet.";
+  const al = [...(p.warnings || []).filter(w => w.level !== "info").map(w => w.text), ...(p.issues || []).map(i => i.text)];
+  return `<b>${esc(NAMES[id])}</b> · <span class="lamp ${hl(p.health?.level)}"></span> ${esc(p.health?.text || "")}<br>${esc((p.stats || []).map(s => s.label + ": " + s.value).join(" · "))}
+    <br>Last out: ${p.posted?.[0] ? `${whenS(p.posted[0].at)} ${esc(p.posted[0].title)}` : "—"}<br>Next: ${p.next ? `${whenS(p.next.at)} ${esc(p.next.label)}` : "—"}
+    ${al.length ? `<br><b>Needs a look:</b><ul>${al.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}`;
+}
+const PAGE_WORDS = [[/fantasy|guru|fpl/i, "fg"], [/pitch|pulse/i, "pp"], [/hakam|حكم|قهاوي|quiz|reel/i, "hk"], [/toon|film|cartoon|تون|story|stories/i, "ta"], [/youtube|يوتيوب|حكاوي|ammar'?s tales|channel/i, "yt"]];
+async function answer(q) {
+  if (/fail|error|broke|wrong|problem|why|red|فشل|مشكل|ليه|غلط|خطأ/i.test(q)) return answerFailures();
+  if (/next|coming|upcoming|when|schedule|جاي|امتى|الجاي/i.test(q)) return answerNext();
+  for (const [re, id] of PAGE_WORDS) if (re.test(q)) return answerPage(id);
+  if (/happen|status|doing|how|ok|health|agents|ايه|حال|اخبار|عامل/i.test(q)) return answerStatus();
+  return `I can tell you: <b>what's happening</b>, <b>why something failed</b>, <b>what's next</b>, or about one page (Fantasy Guru, Pitch Pulse, حكم القهاوي, Toon Ammar, YouTube).`;
+}
+function say(html, who) { const d = document.createElement("div"); d.className = "m " + who; d.innerHTML = html; $("#msgs").append(d); $("#msgs").scrollTop = 1e9; }
+async function ask(q) {
+  say(esc(q), "me"); const wait = document.createElement("div"); wait.className = "m bot"; wait.textContent = "checking…"; $("#msgs").append(wait);
+  try { wait.innerHTML = await answer(q); } catch (e) { wait.textContent = "Could not read GitHub right now (" + e.message + "). Try again in a minute."; }
+  $("#msgs").scrollTop = 1e9;
+}
+$("#quick").innerHTML = ["What's happening?", "Why the failures?", "What's next?", "Toon films?", "YouTube?"].map(t => `<button type="button">${t}</button>`).join("");
+$("#quick").onclick = e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); };
+$("#chatf").onsubmit = e => { e.preventDefault(); const q = $("#chatin").value.trim(); if (q) { $("#chatin").value = ""; ask(q); } };
+$("#askbtn").onclick = () => { const c = $("#chat"); c.classList.toggle("open"); if (c.classList.contains("open") && !$("#msgs").children.length) say("Hi! Ask me what your agents are doing, or why something failed.", "bot"); };
+$("#chatx").onclick = () => $("#chat").classList.remove("open");
+function chatLamp() { const open = failures(24).filter(f => !f.fixed).length; $("#asklamp").className = "lamp " + (open ? "bad" : Object.keys(S.runs).length ? "ok" : ""); }
+
 function renderAll() {
-  renderFG(); renderPP(); renderHK(); renderTA(); renderYT(); renderCore(); renderTower();
-  const tok = ghToken();
-  $("#sync").innerHTML = `report: ${S.dataErr ? `<span style="color:var(--bad)">${esc(S.dataErr)}</span>` : S.dataAt ? "read " + ago(S.dataAt) : "…"}<br>
-    actions: ${S.runsErr ? `<span style="color:var(--warn)">${esc(S.runsErr)}</span>` : S.runsAt ? "read " + ago(S.runsAt) : "…"} ${tok ? "· live" : "· every 5 min"}`;
-  requestAnimationFrame(drawPipes);
+  rowFG(); rowPP(); rowHK(); rowTA(); rowYT(); renderFactory(); renderTower(); chatLamp();
+  $("#sync").innerHTML = `report: ${S.dataErr ? `<span style="color:#ff8080">${esc(S.dataErr)}</span>` : S.dataAt ? "read " + ago(S.dataAt) : "…"}<br>
+    actions: ${S.runsErr ? `<span style="color:#ffd27a">${esc(S.runsErr)}</span>` : S.runsAt ? "read " + ago(S.runsAt) : "…"}`;
+  requestAnimationFrame(drawWires);
 }
 function tick() { $("#h-clock").textContent = hm(Date.now()); }
-renderIntake(); renderAll(); tick();
-setInterval(tick, 1000 * 15);
+renderIns(); renderAll(); tick();
+setInterval(tick, 15e3);
 (async function cycle() { await loadData(); renderAll(); setTimeout(cycle, 60e3); })();
 (async function cycleRuns() { await loadRuns(); renderAll(); setTimeout(cycleRuns, ghToken() ? 30e3 : 300e3); })();
-setInterval(() => { if (S.data) renderAll(); }, 30e3);            // keeps the "ago" times fresh
-addEventListener("resize", () => requestAnimationFrame(drawPipes));
-document.fonts?.ready.then(() => requestAnimationFrame(drawPipes));
+setInterval(() => { if (S.data) renderAll(); }, 30e3);
+addEventListener("resize", () => requestAnimationFrame(drawWires));
+document.fonts?.ready.then(() => requestAnimationFrame(drawWires));
 </script>
 </body>
 </html>
