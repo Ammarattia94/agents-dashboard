@@ -33,7 +33,6 @@ a{color:inherit}
 .channel-banner img{display:block;width:100%;height:auto}
 .channel-banner:focus-visible{outline:3px solid var(--gold)}
 @media(max-width:980px){.banner .sp{display:none}.banner{justify-content:center}}
-#row-yt{flex:1 0 100%;min-width:0;text-shadow:none}
 .banner .sp{flex:1}
 .chip{background:#ffffff0d;border:1.5px solid #ffc15c66;border-radius:8px;padding:6px 12px;text-align:center;min-width:96px}
 .chip .v{font:400 26px/1 "Bernard MT Condensed","Oswald","Georgia",serif;color:var(--cream)}
@@ -218,7 +217,6 @@ a{color:inherit}
   <div class="chip"><div class="v" id="h-clock">--:--</div><div class="k">Cairo time</div></div>
   <div class="chip health"><div class="v"><span class="lamp" id="h-lamp"></span><span id="h-htext">loading…</span></div><div class="k">Factory health</div></div>
   <div class="sync" id="sync">connecting…</div>
-  <div class="row" id="row-yt"></div>
 </header>
 
 <div class="howto">
@@ -251,6 +249,7 @@ a{color:inherit}
   </aside>
   <div class="rows" id="rows">
     <div class="colhead"><div>Page</div><div><b>①</b>Starts when</div><div><b>②</b>Makes</div><div><b>③</b>Checks</div><div><b>④</b>Posts</div><div>Goes out on</div></div>
+    <div class="row" id="row-yt"></div>
     <div class="row" id="row-fg"></div>
     <div class="row" id="row-pp"></div>
     <div class="row" id="row-hk"></div>
@@ -501,10 +500,10 @@ function drawWires() {
   if (getComputedStyle(svg).display === "none") return;
   const B = board.getBoundingClientRect();
   const R = el => { const r = el.getBoundingClientRect(); return {l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top, cy: (r.top + r.bottom) / 2 - B.top}; };
-  const f = R($("#factory")), bus = f.r + 24, rows = ["fg", "pp", "hk", "ta"].map(id => R($("#row-" + id)));
+  const f = R($("#factory")), bus = f.r + 24, rows = Array.from(document.querySelectorAll("#rows > .row"), R);
   const d = [], red = [];
-  d.push(`M${f.r} ${rows[0].cy} H${bus}`); d.push(`M${f.r} ${rows[3].cy} H${bus}`);
-  d.push(`M${bus} ${rows[0].cy} V${rows[3].cy}`);
+  d.push(`M${f.r} ${rows[0].cy} H${bus}`); d.push(`M${f.r} ${rows[rows.length - 1].cy} H${bus}`);
+  d.push(`M${bus} ${rows[0].cy} V${rows[rows.length - 1].cy}`);
   for (const r of rows) d.push(`M${bus} ${r.cy} H${r.l - 2}`);
   svg.setAttribute("viewBox", `0 0 ${B.width} ${B.height}`); svg.setAttribute("width", B.width); svg.setAttribute("height", B.height);
   svg.innerHTML = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb6d9"/></marker>
