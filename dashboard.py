@@ -1244,6 +1244,8 @@ def report_text(title: str) -> str:
 
     out = [f"<b>{esc(title)}</b> · {now.astimezone(CAIRO):%a %d %b, %H:%M} Cairo"]
     for p in snapshot["projects"]:
+        if p.get("id") in ("pp", "fg"):
+            continue
         if p["health"]["text"] == "No fresh data":
             out += ["", f"⚪ <b>{esc(p['name'])}</b>: could not be read just now, so nothing is reported for it"]
             out += [esc(w["text"]) for w in p["warnings"]]
@@ -1336,6 +1338,8 @@ def live_alerts(now: datetime, alerted: set) -> None:
     collect()
     msgs = []
     for p in snapshot["projects"]:
+        if p.get("id") in ("pp", "fg"):
+            continue
         if p.get("kind") == "youtube" or p["health"]["text"] == "No fresh data":
             continue
         for u in p.get("upcoming", []):
