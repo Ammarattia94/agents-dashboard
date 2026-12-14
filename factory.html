@@ -77,7 +77,7 @@ a{color:inherit}
 .guard{margin-top:10px;text-align:center;font:600 11px var(--tech);letter-spacing:.12em;color:#a9b4bf;border:1px dashed #3a4654;border-radius:5px;padding:6px;text-transform:uppercase}
 .nextlist .r{display:flex;gap:8px;align-items:center;font-size:12px;line-height:1.75;white-space:nowrap;overflow:hidden}
 .nextlist time{font-family:var(--mono);color:#a9b4bf;flex:none}
-.nextlist i{width:8px;height:8px;border-radius:50%;flex:none}
+.channel-logo{width:26px;height:26px;object-fit:cover;border-radius:50%;flex:none;vertical-align:middle}
 .nextlist span{overflow:hidden;text-overflow:ellipsis}
 
 .rows{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -108,8 +108,8 @@ a{color:inherit}
 
 /* brand cards: each page in its own identity */
 .brand{display:flex;flex-direction:column;gap:7px;padding:10px 12px}
-.brand .top{display:flex;align-items:center;gap:10px}
-.brand .logo{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff}
+.brand .top{display:flex;justify-content:center;align-items:center;gap:10px}
+.brand .logo{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff}
 .brand .nm{font-size:20px;line-height:1.05}
 .brand .hd{font:600 11px var(--mono);opacity:.8;margin-top:2px}
 .brand .tag{display:inline-flex;gap:6px;align-items:center;font:700 11px var(--tech);padding:3px 9px;border-radius:999px;align-self:flex-start;max-width:100%}
@@ -374,10 +374,14 @@ const ICP = {
 };
 const plat = (k, title, sub, url, id) => `<a class="pl ${k}" ${id ? `id="${id}"` : ""} href="${esc(url || "#")}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICP[k]}</svg><div>${title}<small>${sub}</small></div></a>`;
 
-function brandCard(id, p, nameHtml, handle, nums) {
+function channelLogo(id) {
+  if (!Object.hasOwn(LOGO, id)) return esc(PNAME(id) || id);
+  return `<img class="channel-logo" src="${LOGO[id]}" alt="${esc(NAMES[id])}" title="${esc(NAMES[id])}">`;
+}
+function brandCard(id, p, handle, nums) {
   const nx = (p?.upcoming || []).find(u => new Date(u.at) > Date.now() - 3 * 3600e3), last = (p?.posted || [])[0];
   return `<div class="cell brand b-${id}">
-    <div class="top"><img class="logo" src="${LOGO[id]}" alt="${esc(NAMES[id])} logo"><div><div class="nm">${nameHtml}</div><div class="hd">${esc(handle)}</div></div></div>
+    <div class="top"><img class="logo" src="${LOGO[id]}" alt="${esc(NAMES[id])} logo" title="${esc(NAMES[id])}"><div class="hd">${esc(handle)}</div></div>
     <span class="tag"><span class="lamp ${hl(p?.health?.level)}"></span><span>${esc(p?.health?.text || (S.data ? "no report" : "loading…"))}</span></span>
     <div class="nums">${nums.map(([k, v]) => `<div><b>${esc(v ?? "—")}</b><small>${esc(k)}</small></div>`).join("")}</div>
     <div class="nl">Next: ${nx ? `<time>${whenS(nx.at)}</time> ${esc(nx.label)}` : "—"}</div>
@@ -392,7 +396,7 @@ const watchOn = repo => wfState(repo, ["watch.yml"]).c === "run";
 function rowFG() {
   const p = P("fg"), r = wfState(REPOS.fg, MAINWF.fg), dl = (p?.stats || []).find(s => /deadline/i.test(s.label));
   const look = (p?.posted?.[0]?.sub || "").match(/(\w+) look/);
-  $("#row-fg").innerHTML = brandCard("fg", p, "FANTASY GURU", "@fantasy_guru94", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["failed", stat(p, "Failed runs")]]) +
+  $("#row-fg").innerHTML = brandCard("fg", p, "@fantasy_guru94", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["failed", stat(p, "Failed runs")]]) +
     step("fg", {t: "By the clock", d: "A watcher checks every 10 min: daily slots + FPL deadlines (Cairo time).", lamp: watchOn(REPOS.fg) ? "ok" : "", lv: dl ? `${dl.label}: ${dl.value}` : ""}) +
     step("fg", {t: "FPL picture posts", d: "Reads the official FPL data and draws prices, injuries, captains, round-ups… in 5 looks.", lamp: r.c, lv: look ? `last look: ${look[1]}` : r.text}) +
     step("fg", {t: "Spacing rules", d: "Keeps a gap between posts, quiet hours, no buy advice while matches are live.", lamp: "ok", lv: "gate open"}) +
@@ -401,7 +405,7 @@ function rowFG() {
 }
 function rowPP() {
   const p = P("pp"), r = wfState(REPOS.pp, MAINWF.pp), live = (p?.upcoming || []).filter(u => u.state === "live");
-  $("#row-pp").innerHTML = brandCard("pp", p, "PITCH PULSE", "@pitchpulse_1994", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["live now", stat(p, "Live now")]]) +
+  $("#row-pp").innerHTML = brandCard("pp", p, "@pitchpulse_1994", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["live now", stat(p, "Live now")]]) +
     step("pp", {t: "When a match moves", d: "Half-time and full-time of every big match, plus the day's fixtures.", lamp: live.length ? "run" : (watchOn(REPOS.pp) ? "ok" : ""), lv: live.length ? live.map(u => `${u.label} ${u.note.split("·").pop().trim()}`).join(" · ") : "no match live"}) +
     step("pp", {t: "Score card", d: "ESPN + FPL numbers into a navy card; Claude writes the caption from the reports.", lamp: r.c, lv: r.text}) +
     step("pp", {t: "Retry valve", d: "If FPL or ESPN refuse, it tries 4 times, then again 3 min later.", lamp: r.c === "bad" ? "bad" : "ok", lv: r.c === "bad" ? "retrying" : "open"}) +
@@ -414,7 +418,7 @@ function rowHK() {
   const nxH = p?.next && dayKey(p.next.at) === today() ? +hm(p.next.at).slice(0, 2) : null;
   const slots = [10, 13, 16, 19, 22].map(h => `<b class="${hrs.some(x => x >= h && x < h + 2) ? "done" : h === nxH ? "nx" : ""}">${h}</b>`).join("");
   const skipped = (p?.issues || []).find(i => /skipped/i.test(i.text));
-  $("#row-hk").innerHTML = brandCard("hk", p, "حكم القهاوي", "@7akamelahawy", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["in queue", stat(p, "In queue")]]) +
+  $("#row-hk").innerHTML = brandCard("hk", p, "@7akamelahawy", [["today", stat(p, "Posted today")], ["followers", stat(p, "Followers")], ["in queue", stat(p, "In queue")]]) +
     step("hk", {t: "5 slots a day", d: "Posts at 10 · 13 · 16 · 19 · 22 Cairo. The PC refills the queue every 6 h.", lamp: watchOn(REPOS.hk) ? "ok" : "", x: `<div class="slots">${slots}</div>`}) +
     step("hk", {t: "Quiz reels", d: "Transfermarkt careers and values into 5 games: من اللاعب؟ · أغلى ولا أرخص؟ · مين الغريب؟ · خمّن النادي · صح ولا غلط؟", lamp: q > 0 ? "ok" : "bad", lv: `${q} reels ready`,
       x: `<div class="gauge"><i style="width:${Math.min(100, q / 20 * 100)}%;background:${q >= 10 ? "#2fd27a" : q > 0 ? "#f2a900" : "#ff4d4d"}"></i></div>`}) +
@@ -425,7 +429,7 @@ function rowHK() {
 function rowTA() {
   const p = P("ta"), r = wfState(REPOS.ta, MAINWF.ta), ready = stat(p, "Films ready") || "—";
   const rN = num(String(ready).split("/")[0]), rCap = num(String(ready).split("/")[1]) || 14;
-  $("#row-ta").innerHTML = brandCard("ta", p, "TOON AMMAR", "@toonammar", [["ready", ready], ["checking", stat(p, "Being checked")], ["posted", stat(p, "Films posted")]]) +
+  $("#row-ta").innerHTML = brandCard("ta", p, "@toonammar", [["ready", ready], ["checking", stat(p, "Being checked")], ["posted", stat(p, "Films posted")]]) +
     step("ta", {t: "Every day 18:00", d: "One film a day. The PC autopilot works every 6 h to keep films ready.", lamp: "ok", lv: p?.next ? `next: ${p.next.label}` : ""}) +
     step("ta", {t: "Cartoon film", d: "Claude writes the true story, Codex paints the sets, a voice narrates, the engine animates.", lamp: num(stat(p, "Being made")) ? "run" : "ok", lv: `${stat(p, "Being made") ?? "—"} being made`}) +
     step("ta", {t: "Fact-check", d: "Fresh agents open every source link; only a VERIFIED story is made.", lamp: rN >= 7 ? "ok" : rN > 0 ? "warn" : "bad", lv: `${ready} days of films ready`,
@@ -439,7 +443,7 @@ function rowYT() {
   const films = posted.filter(x => !/#shorts/i.test(x.title) && dayKey(x.at) === today()).length;
   const fri = nextFriday(), hrs = Math.round((fri - Date.now()) / 3600e3), used = up * UNITS_PER_UPLOAD, f = used / 10000;
   const notyet = (p?.warnings || []).find(w => w.level === "warn" || w.level === "bad");
-  $("#row-yt").innerHTML = brandCard("yt", p, `<span class="ar">حكاوي عمار</span> | AMMAR'S TALES`, "YouTube · @7akamelahawy", [["subs", stat(p, "Subscribers")], ["views", stat(p, "Channel views")], ["uploads", up]]) +
+  $("#row-yt").innerHTML = brandCard("yt", p, "YouTube · @7akamelahawy", [["subs", stat(p, "Subscribers")], ["views", stat(p, "Channel views")], ["uploads", up]]) +
     step("yt", {t: "Gets the uploads", d: "Shorts from حكم القهاوي and the daily film from Toon Ammar arrive here (red lines).", lamp: notyet ? "warn" : "ok", lv: notyet ? notyet.text : `today: ${shorts} Shorts · ${films} film`}) +
     step("yt", {t: "Friday long videos", d: "Every Friday two 4K videos: «اختبار الأسبوع» quiz + the Toon storybook.", lamp: wk.c, lv: `in ${hrs >= 24 ? Math.floor(hrs / 24) + "d " + (hrs % 24) + "h" : hrs + "h"} · Fri ${hm(fri)}`}) +
     step("yt", {t: "Daily upload limit", d: "YouTube allows about 6 uploads a day (est.); resets 10:00 Cairo.", lamp: f > .9 ? "warn" : "ok", lv: `${used.toLocaleString()} / 10,000 units`,
@@ -457,7 +461,7 @@ function renderFactory() {
   $("#c-fail").textContent = S.data ? fails : "—"; $("#c-failbox").classList.toggle("bad", fails > 0);
   const nx = ps.flatMap(p => (p.upcoming || []).filter(u => u.state !== "live" && new Date(u.at) > Date.now()).map(u => ({...u, id: p.id})))
     .sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 5);
-  $("#c-next").innerHTML = nx.map(u => `<div class="r"><i style="background:${BRAND[u.id]}"></i><time>${whenS(u.at)}</time><span>${esc(NAMES[u.id])} · ${esc(u.label)}</span></div>`).join("") || '<div class="r" style="color:var(--mute)">nothing scheduled</div>';
+  $("#c-next").innerHTML = nx.map(u => `<div class="r">${channelLogo(u.id)}<time>${whenS(u.at)}</time><span>${esc(u.label)}</span></div>`).join("") || '<div class="r" style="color:var(--mute)">nothing scheduled</div>';
   // banner
   const shipped = ps.filter(p => p.id !== "yt").reduce((a, p) => a + num(stat(p, "Posted today")), 0) + num(stat(P("yt"), "Uploaded today"));
   $("#h-out").textContent = S.data ? shipped : "—";
@@ -489,7 +493,7 @@ function renderTower() {
     <div class="tw"><span class="lamp ok"></span><div><b>Telegram reports</b><small>09:00 · 14:00 · 21:00 Cairo + instant alerts</small><div class="v">next at ${rep ? hm(rep) : "—"} (${rep ? ago(rep) : "—"})</div></div></div>
     <div class="tw"><span class="lamp ${anyBad ? "bad" : anyWarn ? "warn" : "ok"}"></span><div><b>Retry ladder</b><small>2 → 5 → 10 min, then hourly</small><div class="v">${alarms.length ? alarms.length + " alert" + (alarms.length > 1 ? "s" : "") : "nothing to retry"}</div></div></div>
     <div class="tw" style="display:block"><b>Alarm board</b><div class="alarms">${alarms.length ? alarms.map(([id, l, t]) =>
-      `<div><span class="lamp ${l === "info" ? "" : hl(l)}" style="margin-top:5px"></span><span class="who" style="color:${BRAND[id]}">${esc(NAMES[id])}</span><span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
+      `<div><span class="lamp ${l === "info" ? "" : hl(l)}" style="margin-top:5px"></span>${channelLogo(id)}<span>${esc(t)}</span></div>`).join("") : '<div style="color:var(--mute)">All quiet.</div>'}</div></div>`;
 }
 
 /* wires: factory → every row (cyan), and حكم القهاوي / Toon Ammar → YouTube (red) */
