@@ -1,0 +1,29 @@
+:root{color-scheme:dark;--paper:#fff3d9;--muted:#acbdce;--bg:#0b121b;--panel:#101f2f;--line:#26394d;--green:#7ceaca;--sun:#ffc274}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+main.wrap{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(clamp(12px,1.6vw,36px),env(safe-area-inset-left));padding-right:max(clamp(12px,1.6vw,36px),env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;letter-spacing:-.7px;line-height:1.18}
+button,input{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button{background:none;border:0;min-height:44px;padding:0}button:disabled{opacity:.6}button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+a{color:#ffc16a}
+#gate{max-width:380px;margin:clamp(30px,10vh,110px) auto 0;text-align:center}
+#gate img{border-radius:23%;box-shadow:0 0 0 1px #294353}
+#gate h1{font-size:30px;margin:15px 0 6px;letter-spacing:-1px}
+#gate p,.install{color:var(--muted)}
+#pair{padding:22px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:21px;margin:25px 0 20px}
+#pass{display:block;width:100%;min-width:0;cursor:text;padding:13px;background:#0a1623;border-radius:10px;border:1px solid #415468;margin-top:8px;font-size:16px}
+.remember{color:var(--muted);display:flex;align-items:center;gap:8px;font-size:14px;min-height:54px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
+.submit{display:block;width:100%;min-height:48px;border-radius:11px;background:var(--green);font-weight:700;color:#071b1d}
+#error:not(:empty),#notice:not(:empty){margin-top:12px;color:var(--sun);font-size:14px}
+.install{max-width:320px;margin:auto;font-size:14px;line-height:1.6}
+#gate{padding-bottom:24px;line-height:1.45}
+#freshness{display:flex;align-items:center;gap:10px;margin:0 0 6px;line-height:1.45;min-height:44px}
+#asof{flex:1}
+#asof.old{color:#ffc37b}
+#freshness button{font-size:12px;color:#ffc16a;min-width:40px}
+#notice:not(:empty){padding-bottom:12px;margin-top:0}
+.channelArt:not([src]){visibility:hidden}
+#instagram a{overflow-wrap:anywhere}
+@media(max-width:420px){#instagram table{font-size:clamp(10px,3vw,12px)}#instagram th:first-child{max-width:27%}#sharedTT .numbers.engagement b{font-size:clamp(13px,4vw,16px)}}

@@ -39,6 +39,10 @@ jobs:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}   # set: the page asks for it; unset: open page
       # The Content Factory page: a static page that reads data.json and GitHub Actions live in the browser
       - run: cp factory.html site/ && cp -r factory-assets site/
+      - name: Include the read-only Studio dashboard
+        run: |
+          mkdir -p site/studio
+          cp phone/analytics.css phone/analytics.js phone/app.css phone/app.js phone/apple-touch-icon.png phone/art.json phone/icon-192.png phone/icon-512.png phone/index.html phone/manifest.webmanifest phone/sw.js site/studio/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

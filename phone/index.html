@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b121b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ammar Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="analytics.css">
+<link rel="stylesheet" href="app.css">
+<title>Ammar Studio</title>
+<script src="analytics.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+<section id="gate">
+ <img src="apple-touch-icon.png" width="82" height="82" alt="">
+ <h1>Ammar Studio</h1>
+ <p>Enter your private code once on this device.</p>
+ <form id="pair">
+  <label for="pass">Private access code</label>
+  <input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required placeholder="Paste or enter your code">
+  <label class="remember"><input type="checkbox" id="remember" checked>Remember this device</label>
+  <button class="submit" id="open" type="submit">Unlock dashboard</button>
+  <div id="error" role="alert"></div>
+ </form>
+ <div class="install">In Safari, tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>. Then open the new icon and enter your code.</div>
+</section>
+<section id="studio" hidden>
+ <div id="freshness">
+  <span id="asof" role="status">Checking readings…</span>
+  <button id="refresh" type="button">Refresh</button>
+  <button id="lock" type="button" aria-label="Lock and forget access code">Lock</button>
+ </div>
+ <div id="notice" role="status"></div>
+ <!-- analytics -->
+<div class="studioColumns"><section><h2 class="platform ytBar"><svg viewBox="0 0 32 32"><rect x="1" y="6" width="30" height="20" rx="6" fill="#ff0033"/><path fill="white" d="M13 11v10l9-5Z"/></svg>YouTube<span class="countHelp">Channel views come from YouTube. Views add up the listed videos.</span></h2><div id="channels"></div></section><section><h2 class="platform ttBar"><svg viewBox="0 0 32 32"><path fill="white" d="M17 3h5q1 6 7 7v5q-4 0-7-3v9a9 9 0 1 1-10-9v5a4 4 0 1 0 5 4Z"/></svg>TikTok</h2><div id="sharedTT"></div></section><section><h2 class="platform igBar"><svg viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="2.5"><rect x="3" y="3" width="26" height="26" rx="8"/><circle cx="16" cy="16" r="6"/><circle cx="23.5" cy="8.5" r="0.6"/></svg>Instagram</h2><div id="instagram"></div></section></div>
+<!-- end analytics -->
+</section>
+</main>
+</body>
+</html>
