@@ -65,6 +65,22 @@ async function decrypt(envelope,key,isArt=false){
  if(!Object.keys(fields).every(p=>Array.isArray(data[p]))||!Date.parse(data.updated))throw Error('snapshot')
  return data
 }
+async function latest(signal){
+ const fallback='https://raw.githubusercontent.com/Ammarattia94/7akamelahawy/studio-phone-data/latest.json?at='
+ if(fallback.startsWith('https:')){
+  try{
+   const api='https://api.github.com/repos/Ammarattia94/7akamelahawy/contents/latest.json?ref=studio-phone-data&at='
+   const response=await fetch(api+Date.now(),{cache:'no-store',credentials:'omit',headers:{Accept:'application/vnd.github.raw+json'},signal})
+   if(response.ok){
+    const body=await response.json()
+    if(body.version===1&&body.data&&body.iv)return body
+   }
+  }catch{}
+ }
+ const response=await fetch(fallback+Date.now(),{cache:'no-store',credentials:'omit',signal})
+ if(!response.ok)throw Error('offline')
+ return response.json()
+}
 async function refresh(key=activeKey,save=false){
  if(!key||busy)return
  const id=session
@@ -76,15 +92,20 @@ async function refresh(key=activeKey,save=false){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  try{
   try{
-   const response=await fetch('https://raw.githubusercontent.com/Ammarattia94/7akamelahawy/studio-phone-data/latest.json?at='+Date.now(),{cache:'no-store',signal:controller.signal})
-   if(!response.ok)throw Error('offline')
-   envelope=await response.json()
+   envelope=await latest(controller.signal)
   }catch{
    cached=true
    try{envelope=JSON.parse(localStorage.getItem('studio-phone-encrypted'))}catch{}
    if(!envelope)throw Error('offline')
   }
-  const next=await decrypt(envelope,key)
+  let next=await decrypt(envelope,key)
+  if(!cached&&!reading)try{
+   const stored=JSON.parse(localStorage.getItem('studio-phone-encrypted'))
+   if(stored){
+    const before=await decrypt(stored,key)
+    if(Date.parse(before.updated)>Date.parse(next.updated)){next=before;cached=true}
+   }
+  }catch{}
   if(id!==session)return
   if(!reading||Date.parse(next.updated)>=Date.parse(reading.updated)){
    reading=next
@@ -136,6 +157,6 @@ $('lock').onclick=async()=>{
 $('refresh').onclick=()=>refresh()
 window.addEventListener('online',()=>refresh())
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
-setInterval(()=>{if(!document.hidden)refresh()},60000)
+setInterval(()=>{if(!document.hidden)refresh()},120000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 store('read').then(key=>key&&!localStorage.getItem('studio-phone-locked')&&refresh(key)).catch(()=>{})
