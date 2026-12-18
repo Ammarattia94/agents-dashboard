@@ -181,10 +181,18 @@ def run_facts(repo: str, now: datetime, watcher: bool, labels: dict | None = Non
         failed.append({"at": r["created_at"], "text": f"{d['what']}: failed", "why": d["why"], "raw": d["raw"], "step": d["step"],
                        "recovered": later_ok, "url": r["html_url"]})
     out = {"runs_today": len(mine), "failed": failed,
-           "running": any(r["status"] != "completed" for r in post),
+           "running": any(r["status"] == "in_progress" for r in post),
            "last_failed": bool(done and done[0]["conclusion"] == "failure"),
            "last_run": done[0]["created_at"] if done else None, "warnings": []}
     if watcher:
+        try:
+            workflows = gh(repo, "actions/workflows?per_page=100", 120)["workflows"]
+            publishing = next(w for w in workflows if w["path"] == ".github/workflows/post.yml")
+            if publishing["state"] == "disabled_manually":
+                out["paused"] = True
+                return out
+        except Exception:
+            out["warnings"].append({"level": "warn", "text": "Could not verify the publishing switch"})
         w = gh(repo, "actions/workflows/watch.yml/runs?per_page=3")["workflow_runs"]
         alive = any(r["status"] != "completed" for r in w)
         recent = w and (now - ts(w[0]["updated_at"])) < timedelta(minutes=75)
@@ -427,7 +435,10 @@ def finish(p: dict, now: datetime, facts: dict, posted: list, upcoming: list, is
         if not token.get("missing") and not token.get("telegram"):
             warnings.append({"level": "warn", "text": "Telegram alerts are not set up"})
     overdue = [u for u in upcoming if u.get("at") and u["state"] == "due" and now - ts(u["at"]) > timedelta(minutes=60)]
-    if facts["last_failed"]:
+    if facts.get("paused"):
+        upcoming = []
+        health = {"level": "info", "text": "Paused"}
+    elif facts["last_failed"]:
         health = {"level": "bad", "text": "Last run failed"}
     elif any(w["level"] == "bad" for w in warnings):
         health = {"level": "bad", "text": "Needs attention"}
@@ -768,15 +779,26 @@ def hakam(p: dict, now: datetime) -> dict:
             up.append({"at": iso(t), "label": ep.get("name_en") or "Reel", "state": "due" if t <= now else "soon",
                        "note": " · ".join(x for x in (ep.get("club_en"), ep.get("difficulty")) if x) or f"every {sch['interval_hours']} hours"})
             t = clamp(t + step)
+    for plan in sch.get("recoveries", []):
+        target = datetime.fromisoformat(plan["at"]).replace(tzinfo=CAIRO)
+        if target + timedelta(hours=1) <= now:
+            continue
+        day, clock = plan["source"].split("T")
+        release = json.loads(repo_file(repo, "cafe/" + day + "/release.json", 300))
+        key = "cafe-" + release["episode"] + "-" + plan["part"]
+        if any(row.get("id") == key for row in state.get("posts", [])):
+            continue
+        up.append({"at": iso(target), "label": release["items"][plan["part"]]["title"],
+                   "state": "due" if target <= now else "soon", "note": f"Rescheduled from {day} {clock}"})
     per_day = len(sch.get("slots") or []) or 3
     stats, warnings = [], []
-    if queue is not None:
+    if queue is not None and sch.get("format") != "cafe":
         stats.append({"label": "In queue", "value": f"{queue}", "bad": queue < 4})
         if queue == 0:
             warnings.append({"level": "bad", "text": "The queue is empty: nothing can be posted until your PC refills it"})
         elif queue < 6:
             warnings.append({"level": "warn", "text": f"Only {queue} reels left (about {queue / per_day:.0f} days): the PC has to refill the queue"})
-    if HAKAM_LOG.exists():
+    if HAKAM_LOG.exists() and sch.get("format") != "cafe":
         age = now - datetime.fromtimestamp(HAKAM_LOG.stat().st_mtime, tz=UTC)
         stats.append({"label": "PC refill", "value": f"{age.total_seconds() / 3600:.0f}h ago" if age > timedelta(hours=1) else "just now", "bad": age > timedelta(hours=13)})
         if age > timedelta(hours=13):
@@ -830,9 +852,12 @@ def toon(p: dict, now: datetime) -> dict:
         day = max(datetime.fromisoformat(str(lu.get("start"))).date(), now.astimezone(CAIRO).date())
         if any(ts(x.get("at")) and ts(x["at"]).astimezone(CAIRO).date() == day for x in posts):
             day += timedelta(days=1)                     # today's film already went out
+        skipped = {str(d) for d in lu.get("skip_dates", [])}
         for lg in lu.get("legends", []):
             if lg["slug"] in done:
                 continue
+            while day.isoformat() in skipped:
+                day += timedelta(days=1)
             ok = lg["slug"] in ready
             ready_n += ok
             done.add(lg["slug"])
@@ -943,7 +968,11 @@ def youtube_card(p: dict, now: datetime) -> dict:
         public = {v["url"].split("v=")[-1].split("&")[0] for v in feed.get("videos", [])}
         for kind, label in (("hakam", "Hakam"), ("toon", "Toon Ammar")):
             vid = records.get(kind, {}).get(friday, {}).get("youtube")
-            confirmed = bool(vid and vid in public)
+            # Daily café episodes replaced the Hakam compilation. Toons is
+            # scheduled on a separate channel and does not appear in this feed.
+            if not vid or kind != "hakam":
+                continue
+            confirmed = vid in public
             status = "in public feed" if confirmed else "upload recorded, visibility unconfirmed" if vid else "upload unconfirmed"
             late = not confirmed and (today.weekday() > 4 or now.astimezone(CAIRO).hour >= 23)
             weekly_warning |= late
