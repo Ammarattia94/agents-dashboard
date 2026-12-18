@@ -9,7 +9,12 @@ async function store(action,value){
  if(!db)db=await new Promise((resolve,reject)=>{
   const req=indexedDB.open('ammar-studio-mobile-v1',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('unlock')
-  req.onsuccess=()=>resolve(req.result)
+  req.onsuccess=()=>{
+   const connection=req.result
+   connection.onclose=()=>{if(db===connection)db=null}
+   connection.onversionchange=()=>{connection.close();if(db===connection)db=null}
+   resolve(connection)
+  }
   req.onerror=()=>reject(req.error)
  })
  return new Promise((resolve,reject)=>{
@@ -21,7 +26,88 @@ async function store(action,value){
  })
 }
 
-let audience={},channelBase='',art={}
+const savedData='studio-phone-encrypted',locked='studio-phone-locked'
+// During a service worker upgrade an old cached page may still be open.
+if(!$('opening')){
+ const opening=document.createElement('section')
+ opening.id='opening'
+ opening.innerHTML='<p id="status">Opening Ammar Studio…</p><button id="retry" hidden>Try again</button><button id="manual" hidden>Use my code</button>'
+ $('gate').before(opening)
+ $('gate').hidden=true
+ $('gate').querySelector('p').id='setupHint'
+ $('gate').querySelector('.install').id='install'
+ const confirm=document.createElement('div')
+ confirm.hidden=true
+ confirm.id='lockConfirm'
+ confirm.innerHTML='Forget this device? <button id="cancelLock">Cancel</button><button id="forget">Forget and lock</button>'
+ $('freshness').after(confirm)
+}
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+$('install').hidden=standalone||!/iPhone|iPad|iPod/.test(navigator.userAgent)
+if(standalone)$('setupHint').textContent='Unlock here to remember this Home Screen icon.'
+let audience={},channelBase='',art={},storageWarning=''
+function showGate(){
+ $('opening').hidden=true
+ $('studio').hidden=true
+ $('gate').hidden=false
+}
+function showReading(key,id,next,fromCache){
+ if(id!==session)return
+ reading=next
+ activeKey=key
+ offline=fromCache
+ $('gate').hidden=$('opening').hidden=true
+ $('studio').hidden=false
+ $('pass').value=''
+ render()
+ if(!Object.keys(art).length)loadArt(key,id)
+}
+async function rememberKey(key,envelope,id){
+ try{
+  await store('save',key)
+  const saved=await store('read')
+  await decrypt(envelope,saved)
+  if(session!==id)return
+  try{localStorage.removeItem(locked)}catch{}
+  navigator.storage?.persist?.().catch(()=>{})
+  storageWarning=''
+ }catch{
+  if(id===session)storageWarning='This browser couldn’t save your unlock. You may need your code next time.'
+ }
+}
+function recovery(message){
+ $('opening').hidden=false
+ $('gate').hidden=$('studio').hidden=true
+ $('retry').hidden=$('manual').hidden=false
+ $('status').textContent=message
+}
+async function restore(){
+ const id=session
+ $('retry').hidden=$('manual').hidden=true
+ $('status').textContent='Opening Ammar Studio…'
+ try{if(localStorage.getItem(locked))return showGate()}catch{}
+ let key
+ try{
+  key=await Promise.race([store('read'),new Promise((_,reject)=>setTimeout(reject,5000))])
+ }catch{
+  if(id===session)recovery('Couldn’t read the saved unlock on this device.')
+  return
+ }
+ if(id!==session)return
+ if(!key)return showGate()
+ try{
+  const cached=JSON.parse(localStorage.getItem(savedData))
+  if(cached){
+   const data=await decrypt(cached,key)
+   if(id!==session)return
+   showReading(key,id,data,true)
+   $('asof').textContent='Saved · '+stamp(data.updated)+' Cairo · Refreshing…'
+  }
+ }catch{}
+ if(id===session)await refresh(key,false,true)
+}
+$('retry').onclick=restore
+$('manual').onclick=showGate
 function render(){
  const model={accounts:{yt:{},tt:{},ig:{}},gaps:[]}
  for(const platform of Object.keys(fields)){
@@ -81,13 +167,13 @@ async function latest(signal){
  if(!response.ok)throw Error('offline')
  return response.json()
 }
-async function refresh(key=activeKey,save=false){
+async function refresh(key=activeKey,save=false,restoring=false){
  if(!key||busy)return
  const id=session
  busy=true
  $('refresh').disabled=$('open').disabled=true
  $('error').textContent=''
- $('notice').textContent=''
+ $('notice').textContent=storageWarning
  let envelope,cached=false
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  try{
@@ -95,12 +181,12 @@ async function refresh(key=activeKey,save=false){
    envelope=await latest(controller.signal)
   }catch{
    cached=true
-   try{envelope=JSON.parse(localStorage.getItem('studio-phone-encrypted'))}catch{}
+   try{envelope=JSON.parse(localStorage.getItem(savedData))}catch{}
    if(!envelope)throw Error('offline')
   }
   let next=await decrypt(envelope,key)
   if(!cached&&!reading)try{
-   const stored=JSON.parse(localStorage.getItem('studio-phone-encrypted'))
+   const stored=JSON.parse(localStorage.getItem(savedData))
    if(stored){
     const before=await decrypt(stored,key)
     if(Date.parse(before.updated)>Date.parse(next.updated)){next=before;cached=true}
@@ -108,22 +194,20 @@ async function refresh(key=activeKey,save=false){
   }catch{}
   if(id!==session)return
   if(!reading||Date.parse(next.updated)>=Date.parse(reading.updated)){
-   reading=next
-   if(!cached)try{localStorage.setItem('studio-phone-encrypted',JSON.stringify(envelope))}catch{}
-  }
-  activeKey=key
-  offline=cached
-  $('gate').hidden=true
-  $('studio').hidden=false
-  $('pass').value=''
-  if(save)try{await store('save',key);if(id===session)localStorage.removeItem('studio-phone-locked')}catch{$('notice').textContent='Unlocked for this session only.'}
-  if(id===session){render();if(!Object.keys(art).length)loadArt(key,id)}
+   if(!cached)try{localStorage.setItem(savedData,JSON.stringify(envelope))}catch{}
+  }else next=reading
+  if(save)await rememberKey(key,envelope,id)
+  if(id!==session)return
+  $('notice').textContent=storageWarning
+  showReading(key,id,next,cached)
  }catch(err){
   if(id!==session)return
   if(reading){
    offline=true
    render()
    $('notice').textContent='Refresh failed. Showing the last verified readings.'
+  }else if(restoring){
+   recovery(err.message==='offline'?'Your unlock is saved. Reconnect to load the dashboard.':'Couldn’t open the latest readings. Try again.')
   }else{
    $('error').textContent=err.message==='offline'?'No saved reading yet. Connect to the internet and try again.':'Unable to unlock. Check the code and try again.'
   }
@@ -142,7 +226,11 @@ $('pair').onsubmit=async event=>{
  raw.fill(0)
  await refresh(key,$('remember').checked)
 }
-$('lock').onclick=async()=>{
+$('lock').onclick=()=>{$('lockConfirm').hidden=false}
+$('cancelLock').onclick=()=>{$('lockConfirm').hidden=true}
+$('forget').onclick=async()=>{
+ $('lockConfirm').hidden=true
+ storageWarning=''
  session++
  try{localStorage.setItem('studio-phone-locked','1');localStorage.removeItem('studio-phone-encrypted')}catch{}
  activeKey=reading=null
@@ -150,13 +238,13 @@ $('lock').onclick=async()=>{
  art={}
  for(const el of ['channels','instagram','sharedTT','notice','asof'])$(el).replaceChildren()
  $('studio').hidden=true
- $('gate').hidden=false
  $('pass').value=''
  try{await store('delete')}catch{$('error').textContent='Clear this site’s saved data to forget the code.'}
+ showGate()
 }
 $('refresh').onclick=()=>refresh()
 window.addEventListener('online',()=>refresh())
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 setInterval(()=>{if(!document.hidden)refresh()},120000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
-store('read').then(key=>key&&!localStorage.getItem('studio-phone-locked')&&refresh(key)).catch(()=>{})
+restore()

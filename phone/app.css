@@ -19,6 +19,12 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin:0}
 #error:not(:empty),#notice:not(:empty){margin-top:12px;color:var(--sun);font-size:14px}
 .install{max-width:320px;margin:auto;font-size:14px;line-height:1.6}
 #gate{padding-bottom:24px;line-height:1.45}
+#opening{text-align:center;margin:30vh auto 0;color:#acbdd0}
+#opening img{border-radius:23%;margin-bottom:14px}
+#opening button,#lockConfirm button{color:#ffc16a;padding:0 12px}
+#install,#lockConfirm{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel);margin:14px auto}
+#lockConfirm{line-height:1.5;text-align:center}
+#forget{font-weight:700}
 #freshness{display:flex;align-items:center;gap:10px;margin:0 0 6px;line-height:1.45;min-height:44px}
 #asof{flex:1}
 #asof.old{color:#ffc37b}

@@ -14,17 +14,24 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="analytics.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 <title>Ammar Studio</title>
 <script src="analytics.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=2" defer></script>
 </head>
 <body>
 <main class="wrap">
-<section id="gate">
+<section id="opening" role="status">
+ <img src="apple-touch-icon.png" width="64" height="64" alt="">
+ <p id="status">Opening Ammar Studio…</p>
+ <button id="retry" hidden>Try again</button>
+ <button id="manual" hidden>Use my code</button>
+</section>
+<section id="gate" hidden>
  <img src="apple-touch-icon.png" width="82" height="82" alt="">
  <h1>Ammar Studio</h1>
- <p>Enter your private code once on this device.</p>
+ <p id="setupHint">Unlock with the private code from your PC.</p>
+ <div class="install" id="install" hidden>To use the Home Screen icon, tap <strong>Share → Add to Home Screen</strong> first. Unlock inside the icon.</div>
  <form id="pair">
   <label for="pass">Private access code</label>
   <input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required placeholder="Paste or enter your code">
@@ -32,13 +39,16 @@
   <button class="submit" id="open" type="submit">Unlock dashboard</button>
   <div id="error" role="alert"></div>
  </form>
- <div class="install">In Safari, tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>. Then open the new icon and enter your code.</div>
 </section>
 <section id="studio" hidden>
  <div id="freshness">
   <span id="asof" role="status">Checking readings…</span>
   <button id="refresh" type="button">Refresh</button>
-  <button id="lock" type="button" aria-label="Lock and forget access code">Lock</button>
+  <button id="lock" type="button" aria-label="Forget saved access on this device">Lock</button>
+ </div>
+ <div id="lockConfirm" hidden>Forget this device? You’ll need your code to open it again.
+  <button id="cancelLock">Cancel</button>
+  <button id="forget">Forget and lock</button>
  </div>
  <div id="notice" role="status"></div>
  <!-- analytics -->
