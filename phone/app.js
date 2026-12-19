@@ -45,7 +45,7 @@ if(!$('opening')){
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches
 $('install').hidden=standalone||!/iPhone|iPad|iPod/.test(navigator.userAgent)
 if(standalone)$('setupHint').textContent='Unlock here to remember this Home Screen icon.'
-let audience={},channelBase='',art={},storageWarning=''
+let audience={},channelBase='',art={},storageWarning='',artLabels={}
 function showGate(){
  $('opening').hidden=true
  $('studio').hidden=true
@@ -113,12 +113,13 @@ function render(){
  for(const platform of Object.keys(fields)){
   for(const profile of reading[platform]){
    const {key,name,handle,id,views,likes,comments,shares,posts,channelViews,recent=[],...rest}=profile
-   if(platform==='yt')names[key]=name
+   const label=platform==='yt'?(artLabels[id]||name):name
+   if(platform==='yt')names[key]=label
    model.accounts[platform][key]=id||handle||''
    model[key]??={}
    if(profile.saved)model.gaps.push(key+'-'+platform)
    const totals={views,likes,comments,shares}
-   model[key][platform]=platform==='yt'?{...rest,name,totals,views:channelViews,videos:posts,recent}
+   model[key][platform]=platform==='yt'?{...rest,name:label,totals,views:channelViews,videos:posts,recent}
     :platform==='ig'?{...rest,posts,likes,comments}
     :{...rest,totals,recent:recent.map(row=>({...row,pending:row.views==null,url:'https://www.tiktok.com/@'+handle+'/video/'+row.id}))}
   }
@@ -134,13 +135,22 @@ function render(){
 setInterval(()=>{if(!document.hidden&&reading)ageLabels()},10000)
 async function loadArt(key,id){
  try{
-  const res=await fetch('./art.json',{cache:'force-cache'})
+  const res=await fetch('./art.json?v=4',{cache:'no-cache',signal:AbortSignal.timeout(12000)})
+  if(!res.ok)throw Error('Artwork unavailable')
   const data=await decrypt(await res.json(),key,true)
   if(id===session&&activeKey===key){
+   if(!reading.yt.every(row=>data.art[row.key+'-banner.jpg']))throw Error('Incomplete banner set')
    art=data.art
+   artLabels=data.youtubeNames||{}
+   $('notice').textContent=storageWarning
    render()
   }
- }catch{}
+ }catch{
+  if(id===session&&activeKey===key&&!Object.keys(art).length){
+   $('notice').textContent='Channel banners are still loading. Retrying automatically.'
+   setTimeout(()=>{if(id===session&&activeKey===key&&!Object.keys(art).length)loadArt(key,id)},15000)
+  }
+ }
 }
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function decrypt(envelope,key,isArt=false){
@@ -236,6 +246,7 @@ $('forget').onclick=async()=>{
  activeKey=reading=null
  audience={}
  art={}
+ artLabels={}
  for(const el of ['ytOverview','channels','instagram','sharedTT','notice','asof'])$(el)?.replaceChildren()
  $('studio').hidden=true
  $('pass').value=''

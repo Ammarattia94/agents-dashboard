@@ -105,5 +105,63 @@ main.wrap{padding-top:8px;margin-top:0}.platform{margin-top:0}#instagram{backgro
 #channels>.aud{scroll-margin-top:115px}
 @media(max-width:1030px){#ytOverview{grid-template-columns:minmax(0,1fr);gap:17px}#ytOverview .ovBreakdown{padding:14px 0 0;border:0;border-top:1px solid #2c4053}#ytOverview .ovTiles dd{font-size:26px}}
 @media(max-width:600px){#ytOverview{padding:14px;margin-bottom:12px;gap:13px}#ytOverview .ovTiles{gap:12px 5px}#ytOverview .ovTiles dt{font-size:11.5px}#ytOverview .ovTiles dd{font-size:clamp(18px,5.7vw,24px)}#ytOverview .ovRow{gap:9px;font-size:12px;min-height:32px;grid-template-columns:minmax(89px,1.6fr) minmax(28px,1.1fr) minmax(50px,auto)}#ytOverview .ovHead h3{font-size:16px}#ytOverview .ovSwitch button{padding:6px 9px;min-height:33px}#ytOverview .ovLead a{flex-basis:100%}#ytOverview .ovBreakdown .ovHead{align-items:flex-start}#ytOverview .ovBreakdown h3{display:none}#ytOverview .ovSwitch{width:100%}#ytOverview .ovSwitch button{flex:1}#ytOverview .ovRow strong{font-size:13px}#channels>.aud{scroll-margin-top:155px}}
+/* YouTube collection and the four channel palettes */
+.studioColumns .platform.ytBar{background:#141416;border:1px solid #39393e;border-bottom:0;margin-bottom:0;padding:14px 21px 9px;border-radius:19px 19px 0 0;letter-spacing:-.6px;color:white}
+.studioColumns .ytBar svg{width:40px;height:34px;flex:none}
+.studioColumns .ytBar .countHelp{color:#c1c1c9}
+#ytOverview{--muted:#bcbcc6;--mint:#fff;background:radial-gradient(ellipse at 0 115%,#3a151d 0,transparent 47%),#141416;border-color:#39393e;border-top:0;border-radius:0 0 19px 19px;padding-top:9px}
+#ytOverview .ovTotals{min-width:0}
+#ytOverview .ovTotals h3{display:flex;align-items:center;gap:8px}
+#ytOverview .ovTotals h3:before{content:"";display:block;width:4px;height:15px;background:#ff0033;border-radius:2px}
+#ytOverview :is(.ovBreakdown,.ovSummary){border-color:#39393e}
+#ytOverview .ovSwitch{background:#252529}
+#ytOverview .ovSwitch button{color:#d4d4d9}
+#ytOverview .ovSwitch button[aria-pressed=true]{background:#d6082c;color:white}
+#ytOverview .ovTiles dt,#ytOverview .ovNote{color:#c7c7d0}
+#ytOverview .ovTiles div:nth-child(2) dd{color:#ff8392}
+#ytOverview .ovLead b{color:#ff8e9c}
+#ytOverview .ovRow svg{background:#303036}
+#ytOverview .ovRow svg rect{fill:var(--accent)}
+#ytOverview .ovMore{display:none}
+#ytOverview .ovRows .ovRow svg rect{fill:var(--accent)}
+.studioColumns .ta{--accent:#ffc361;--second:#ffdfac;--shell:#142f50;--shade:#0a182b;--edge:#4b5262;--well:#0a1a2e}
+.studioColumns .hk{--accent:#62e0b0;--second:#ffd075;--shell:#103e31;--shade:#0a201e;--edge:#395c49;--well:#081e1b}
+.studioColumns .footy{--accent:#ff84db;--second:#67e8ff;--shell:#35155c;--shade:#171335;--edge:#5e377b;--well:#15102f}
+.studioColumns .mmi{--accent:#77dbed;--second:#ffcb87;--shell:#114457;--shade:#102538;--edge:#406476;--well:#0c2332}
+#channels>.aud{padding:0 13px 13px;overflow:hidden;box-shadow:none;background:linear-gradient(155deg,var(--shell),var(--shade) 55%);border-color:var(--edge);position:relative}
+#channels .channelArt{aspect-ratio:1060/175;width:calc(100% + 26px);max-width:none;margin:0 -13px 2px;object-fit:cover;object-position:50% 50%;border-radius:0;border-bottom:2px solid var(--second);background:var(--well);box-sizing:content-box}
+#channels .channelName{padding:2px 0;margin:8px 0 9px}
+#channels .channelName strong{color:#fff}
+#channels .numbers>div{background:var(--well);border:1px solid #ffffff0d}
+#channels .numbers b{color:#fcfcff}
+#channels .numbers.primary b,#channels .rankings h3,#channels .videoItem small b{color:var(--accent)}
+#channels .primary>div:first-child b,#channels .counterDiff{color:var(--second)}
+#channels .numbers small,#channels .subhead,#channels .inv,#channels .videoItem small{color:#c7d4df}
+#channels .source,#channels .videoItem{border-color:var(--edge)}
+#channels .source a:last-child{color:var(--accent)}
+#channels .rankings>section{background:transparent}
+#channels>.aud:target{border-color:var(--accent)}
+@media(max-width:660px){
+ .studioColumns .platform.ytBar{padding:7px 14px 1px;gap:7px}
+ .studioColumns .ytBar svg{width:32px;height:30px}
+ .studioColumns .ytBar .countHelp{display:none}
+ #ytOverview{padding:5px 14px 11px;gap:10px}
+ #ytOverview .ovHead{min-height:23px}
+ #ytOverview .ovTotals .ovHead h3{font-size:14px}
+ #ytOverview .ovTag{font-size:11.5px}
+ #ytOverview .ovTiles{margin-top:9px}
+ #ytOverview .ovMore{display:flex;min-height:32px;background:#ffffff0c;border:1px solid #ffffff1c;color:white;border-radius:9px;align-items:center;justify-content:center;font:600 12px "Segoe UI",sans-serif;gap:8px}
+ #ytOverview .ovMore:after{content:"⌄";font-size:17px;line-height:14px;transform:translateY(-2px)}
+ #ytOverview .ovMore[aria-expanded=true]:after{transform:rotate(180deg) translateY(-2px)}
+ #ytOverview .ovMore[aria-expanded=false]~:is(.ovBreakdown,.ovSummary){display:none}
+ #ytOverview .ovMore[aria-expanded=false]~.ovSummary:has(.ovCaution){display:flex;padding-top:6px}
+ #ytOverview .ovMore[aria-expanded=false]~.ovSummary :is(.ovLead,.ovNote){display:none}
+ #ytOverview .ovBreakdown{padding-top:0;border:0}
+ #channels .numbers.primary b{font-size:24px}
+ #channels .channelName strong{font-size:17px}
+ #channels .aud .numbers>div{padding:9px}
+ #channels .aud .numbers small{font-size:12px}
+ #channels>.aud{scroll-margin-top:110px}
+}
 
 .ttBar svg path{filter:drop-shadow(-1px -1px #25f4ee) drop-shadow(1px 1px #fe2c55)}

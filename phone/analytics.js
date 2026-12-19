@@ -40,7 +40,7 @@ function ytSummary(data){
  const best=views>0?rows.flatMap(r=>r.videos.filter(v=>known(v.views)&&v.views>0&&v.id).map(v=>({...v,channel:r.label}))).sort((a,b)=>b.views-a.views)[0]:null
  return {rows,views,likes,comments,subs,count,rate,channel,best,avg:views!==null&&count?Math.round(views/count):null}
 }
-let ytMeasure='views'
+let ytMeasure='views',ytExpanded=false
 function ytOverview(){
  const root=$('ytOverview')
  if(!root)return
@@ -54,8 +54,15 @@ function ytOverview(){
  const focus=root.contains(document.activeElement)?document.activeElement.dataset.measure:null
  root.innerHTML=`<div class="ovTotals"><div class="ovHead"><h3>All channels</h3><span class="ovTag">${n} channels · ${figure(x.count)} public videos</span></div>
  <dl class="ovTiles">${metric('Video views',figure(x.views))+metric('Likes',figure(x.likes))+metric('Subscribers',figure(x.subs))+metric('Avg. views',figure(x.avg))+metric('Like rate',pct(x.rate))+metric('Comments',figure(x.comments))}</dl></div>
- <div class="ovBreakdown"><div class="ovHead"><h3>By channel</h3><div class="ovSwitch" role="group" aria-label="Compare channels by"><button type="button" data-measure="views">Views</button><button type="button" data-measure="likes">Likes</button><button type="button" data-measure="rate">Like rate</button></div></div><div class="ovRows"></div></div>
- <div class="ovSummary">${lead}<span class="ovNote">Channel views · ${figure(x.channel)}</span>${caution?'<span class="ovCaution">'+esc(caution)+'</span>':''}</div>`
+ <button type="button" class="ovMore" aria-controls="ytCompare ytInsights" aria-expanded="${ytExpanded}">${ytExpanded?'Hide comparison':'Compare channels'}</button>
+ <div class="ovBreakdown" id="ytCompare"><div class="ovHead"><h3>By channel</h3><div class="ovSwitch" role="group" aria-label="Compare channels by"><button type="button" data-measure="views">Views</button><button type="button" data-measure="likes">Likes</button><button type="button" data-measure="rate">Like rate</button></div></div><div class="ovRows"></div></div>
+ <div class="ovSummary" id="ytInsights">${lead}<span class="ovNote">Channel views · ${figure(x.channel)}</span>${caution?'<span class="ovCaution">'+esc(caution)+'</span>':''}</div>`
+ const more=root.querySelector('.ovMore')
+ more.onclick=()=>{
+  ytExpanded=!ytExpanded
+  more.setAttribute('aria-expanded',String(ytExpanded))
+  more.textContent=ytExpanded?'Hide comparison':'Compare channels'
+ }
  function rank(){
   const list=x.rows.slice().sort((a,b)=>(b[ytMeasure]??-1)-(a[ytMeasure]??-1))
   const max=list[0]?.[ytMeasure]||1
