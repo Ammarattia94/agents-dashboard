@@ -113,7 +113,7 @@ function render(){
  for(const platform of Object.keys(fields)){
   for(const profile of reading[platform]){
    const {key,name,handle,id,views,likes,comments,shares,posts,channelViews,recent=[],...rest}=profile
-   names[key]=name
+   if(platform==='yt')names[key]=name
    model.accounts[platform][key]=id||handle||''
    model[key]??={}
    if(profile.saved)model.gaps.push(key+'-'+platform)
@@ -236,7 +236,7 @@ $('forget').onclick=async()=>{
  activeKey=reading=null
  audience={}
  art={}
- for(const el of ['channels','instagram','sharedTT','notice','asof'])$(el).replaceChildren()
+ for(const el of ['ytOverview','channels','instagram','sharedTT','notice','asof'])$(el)?.replaceChildren()
  $('studio').hidden=true
  $('pass').value=''
  try{await store('delete')}catch{$('error').textContent='Clear this site’s saved data to forget the code.'}

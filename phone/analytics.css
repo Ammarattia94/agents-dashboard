@@ -70,5 +70,40 @@ main.wrap{padding-top:8px;margin-top:0}.platform{margin-top:0}#instagram{backgro
 @media(max-width:950px){.studioColumns{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:660px){.studioColumns #channels:not([hidden]){grid-template-columns:minmax(0,1fr)!important}.platform{flex-wrap:wrap;font-size:20px}.countHelp{flex-basis:100%;max-width:100%;text-align:left}}
 @media(max-width:540px){#instagram img{display:none}#instagram .igName{font-size:11px}#instagram :is(th,td){padding:11px 3px}#instagram th:first-child{padding-left:7px;max-width:105px}#instagram th small,#instagram td small{font-size:10px}}
+#ytOverview{--muted:#a9bfd4;--mint:#80efd0;background:#111e2b;border:1px solid #30465a;border-radius:17px;padding:19px 21px 15px;margin:0 0 15px;color:#f3f8ff;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:13px 30px;line-height:1.4;font-variant-numeric:tabular-nums;text-align:left}
+#ytOverview *{box-sizing:border-box}
+#ytOverview .ovHead{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;min-height:32px}
+#ytOverview h3{font:650 18px/1.2 "Segoe UI",sans-serif;margin:0;letter-spacing:-.015em;text-transform:none;color:#f5f8ff}
+#ytOverview .ovTag{font-size:12px;color:var(--muted)}
+#ytOverview .ovTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 9px;margin:13px 0 1px}
+#ytOverview .ovTiles div{min-width:0}
+#ytOverview .ovTiles dt{font-size:12px;font-weight:500;color:#bed0e3}
+#ytOverview .ovTiles dd{margin:2px 0 0;color:white;font-size:clamp(22px,1.85vw,32px);font-weight:650;letter-spacing:-.025em;line-height:1.16;overflow-wrap:anywhere}
+#ytOverview .ovTiles div:first-child dd{color:var(--mint)}
+#ytOverview .ovTiles div:nth-child(2) dd{color:#ffcc86}
+#ytOverview .ovBreakdown{padding-left:25px;border-left:1px solid #2e4254}
+#ytOverview .ovSwitch{display:flex;gap:3px;background:#091520;padding:3px;border-radius:10px}
+#ytOverview .ovSwitch button{font:600 12px "Segoe UI",sans-serif;background:transparent;color:#bed0de;border:0;border-radius:7px;padding:6px 10px;min-height:28px}
+#ytOverview .ovSwitch button[aria-pressed=true]{background:#28435a;color:#fff}
+#ytOverview :is(button,a):focus-visible{outline:2px solid #81f3d2;outline-offset:2px}
+#ytOverview .ovRows{margin-top:7px;display:grid;gap:2px}
+#ytOverview .ovRow{display:grid;grid-template-columns:minmax(114px,1.4fr) minmax(44px,2fr) minmax(60px,.68fr);align-items:center;gap:12px;color:#eef4ff;font-size:13px;min-height:28px;line-height:1.28;text-decoration:none}
+#ytOverview .ovRow:hover>span{text-decoration:underline}
+#ytOverview .ovRow span{overflow-wrap:anywhere}
+#ytOverview .ovRow strong{text-align:right;font-weight:650;white-space:nowrap}
+#ytOverview .ovRow svg{width:100%;height:8px;background:#22384b;border-radius:6px;display:block}
+#ytOverview .ovRow svg rect{fill:#8de6d0}
+#ytOverview .ovRow.hk svg rect{fill:#ffc577}
+#ytOverview .ovRow.footy svg rect{fill:#82bdff}
+#ytOverview .ovRow.mmi svg rect{fill:#ff9987}
+#ytOverview .ovSummary{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;border-top:1px solid #2c4053;padding-top:11px;font-size:13px;color:var(--muted)}
+#ytOverview .ovLead{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-width:0;flex:1 1 420px}
+#ytOverview .ovLead a{color:#e6f5ff;font-weight:600;overflow-wrap:anywhere}
+#ytOverview .ovLead b{font-size:13px;color:var(--mint)}
+#ytOverview .ovNote{font-size:12px;color:#bfd0e2}
+#ytOverview .ovCaution{color:#ffcd8f}
+#channels>.aud{scroll-margin-top:115px}
+@media(max-width:1030px){#ytOverview{grid-template-columns:minmax(0,1fr);gap:17px}#ytOverview .ovBreakdown{padding:14px 0 0;border:0;border-top:1px solid #2c4053}#ytOverview .ovTiles dd{font-size:26px}}
+@media(max-width:600px){#ytOverview{padding:14px;margin-bottom:12px;gap:13px}#ytOverview .ovTiles{gap:12px 5px}#ytOverview .ovTiles dt{font-size:11.5px}#ytOverview .ovTiles dd{font-size:clamp(18px,5.7vw,24px)}#ytOverview .ovRow{gap:9px;font-size:12px;min-height:32px;grid-template-columns:minmax(89px,1.6fr) minmax(28px,1.1fr) minmax(50px,auto)}#ytOverview .ovHead h3{font-size:16px}#ytOverview .ovSwitch button{padding:6px 9px;min-height:33px}#ytOverview .ovLead a{flex-basis:100%}#ytOverview .ovBreakdown .ovHead{align-items:flex-start}#ytOverview .ovBreakdown h3{display:none}#ytOverview .ovSwitch{width:100%}#ytOverview .ovSwitch button{flex:1}#ytOverview .ovRow strong{font-size:13px}#channels>.aud{scroll-margin-top:155px}}
 
 .ttBar svg path{filter:drop-shadow(-1px -1px #25f4ee) drop-shadow(1px 1px #fe2c55)}
