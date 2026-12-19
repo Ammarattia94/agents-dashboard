@@ -4,8 +4,37 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const fmt=(v,opts)=>new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Cairo',...opts})
 const time=v=>v?fmt(v,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Unavailable'
 const figure=n=>n==null?'—':Number(n).toLocaleString('en-US')
+const studioCalendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'})
+const dayLabel=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'short'})
+function dailyActivity(y,label,today,id){
+ const channel=encodeURIComponent(id)
+ const reportUrl=`https://studio.youtube.com/channel/${channel}/analytics/hub_overview/explore?entity_type=CHANNEL&entity_id=${channel}&time_period=4_weeks&explore_type=TABLE_AND_CHART&metrics_computation_type=DELTA&metric=SUBSCRIBERS_GAINED&granularity=DAY&t_metrics=SUBSCRIBERS_GAINED&t_metrics=RATINGS_LIKES&t_metrics=COMMENTS&dimension=DAY&o_column=DAY&o_direction=ANALYTICS_ORDER_DIRECTION_DESC`
+ const fields=['subs','likes','comments']
+ const readings=new Map((y.daily||[]).map(r=>[r.day,r]))
+ const rows=Array.from({length:8},(_,i)=>{
+  const date=new Date(Date.parse(today+'T00:00:00Z')-i*86400000)
+  const day=date.toISOString().slice(0,10),r=readings.get(day)
+  const values=fields.map(f=>Number.isSafeInteger(r?.[f])?r[f]:null)
+  return {day,short:dayLabel.format(date),values,net:r?.source==='net'&&values.some(v=>v!=null)}
+ })
+ const peaks=fields.map((_,i)=>Math.max(1,...rows.map(r=>Math.abs(r.values[i]??0))))
+ function cell(value,i){
+  if(value==null)return '<td class="noData" aria-label="Unavailable">—</td>'
+  const width=100*Math.abs(value)/peaks[i]
+  return `<td><div class="dayValue${value<0?' down':''}"><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${width}" height="6" rx="3"/></svg><span>${figure(value)}</span></div></td>`
+ }
+ const body=rows.map((row,i)=>`<tr data-day="${row.day}"><th scope="row"><time datetime="${row.day}" title="${row.short} · Pacific time">${i?row.short:'Today'}</time>${row.net?'*':''}</th>${row.values.map(cell).join('')}</tr>`).join('')
+ const key=[]
+ if(rows.some(r=>r.net))key.push('* Net change in public totals')
+ if(rows.some(r=>r.values.includes(null)))key.push('— No reading')
+ return `<section class="ytDaily"><h3><a href="${esc(reportUrl)}" target="_blank" rel="noopener" aria-label="Open ${label} daily report in YouTube Studio">Daily activity</a><span>${rows[0].short} · Pacific time</span></h3>
+ <table aria-label="${label} daily YouTube activity"><thead><tr><th scope="col">Day</th><th scope="col">New subs</th><th scope="col">Likes</th><th scope="col">Comments</th></tr></thead>
+ <tbody>${body}</tbody></table>${key.length?'<p>'+key.join(' · ')+'</p>':''}</section>`
+}
+let chartDay=''
 const age=v=>{let n=Math.max(0,Math.floor((Date.now()-Date.parse(v))/1000));return n>=86400?Math.floor(n/86400)+'d':n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s'}
 function ageLabels(){
+ if(audience.accounts?.yt&&chartDay!==studioCalendar.format(new Date()))return channelView()
  for(const el of document.querySelectorAll('[data-age]')){
   el.textContent=age(el.dataset.age)+' ago'
   el.classList.toggle('late',Date.now()-Date.parse(el.dataset.age)>600000)
@@ -68,7 +97,7 @@ function ytOverview(){
   const max=list[0]?.[ytMeasure]||1
   root.querySelectorAll('[data-measure]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.measure===ytMeasure)))
   const pane=root.querySelector('.ovRows')
-  pane.setAttribute('aria-label',({views:'Public video views',likes:'Public video likes',rate:'Likes divided by public video views'})[ytMeasure])
+  pane.setAttribute('aria-label',({views:'Views on public videos',likes:'Likes on public videos',rate:'Likes divided by public video views'})[ytMeasure])
   pane.innerHTML=list.map(r=>{
    const value=r[ytMeasure],w=value==null?0:100*value/max
    return `<a class="ovRow ${esc(r.key)}" href="#yt-card-${esc(r.key)}"><span>${esc(r.label)}</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${w}" height="8" rx="2"/></svg><strong>${ytMeasure==='rate'?esc(pct(value)):figure(value)}</strong></a>`
@@ -79,6 +108,7 @@ function ytOverview(){
  if(focus)root.querySelector('[aria-pressed=true]').focus({preventScroll:true})
 }
 function channelView(){
+ chartDay=studioCalendar.format(new Date())
  ytOverview()
  const expanded=[...document.querySelectorAll('.studioColumns details')].map(d=>d.open)
  const tile=(name,value)=>'<div><b>'+figure(value)+'</b><small>'+name+'</small></div>'
@@ -99,6 +129,7 @@ function channelView(){
    <div class="numbers primary">${tile('Channel views',reported)+tile('Views',total.views)}</div>
    <div class="numbers counts">${tile('Subscribers',y.subscribers)+tile('Public videos',y.videos)}</div>
    <div class="numbers">${tile('Avg. views',average)+tile('Likes',total.likes)+tile('Comments',total.comments)}</div>
+   ${dailyActivity(y,label,chartDay,id)}
    <div class="subhead counter">${note}${counter}</div>${inv}
    ${lists(v,'YouTube')}
    ${report?'<div class="subhead">Last 28 days · '+time(y.reportUpdated||y.updated)+'</div><div class="numbers">'+tile('Minutes watched',report.estimatedMinutesWatched)+tile('Avg. seconds',report.averageViewDuration)+tile('Net subscribers',delta)+'</div>':''}
