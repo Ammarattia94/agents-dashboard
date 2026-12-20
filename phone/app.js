@@ -117,7 +117,7 @@ function render(){
    if(platform==='yt')names[key]=label
    model.accounts[platform][key]=id||handle||''
    model[key]??={}
-   if(profile.saved)model.gaps.push(key+'-'+platform)
+   if(profile.saved||(platform==='yt'&&old(profile.updated)))model.gaps.push(key+'-'+platform)
    const totals={views,likes,comments,shares}
    model[key][platform]=platform==='yt'?{...rest,name:label,totals,views:channelViews,videos:posts,recent}
     :platform==='ig'?{...rest,posts,likes,comments}
@@ -129,10 +129,16 @@ function render(){
  for(const img of document.querySelectorAll('[data-art]')){
   if(art[img.dataset.art])img.src='data:image/jpeg;base64,'+art[img.dataset.art]
  }
- $('asof').textContent=(offline?'Offline · ':old(reading.updated)?'Saved · ':'Auto-refresh on · ')+stamp(reading.updated)+' Cairo'
- $('asof').classList.toggle('old',offline||old(reading.updated))
+ readingStatus()
 }
-setInterval(()=>{if(!document.hidden&&reading)ageLabels()},10000)
+function readingStatus(){
+ const saved=reading.yt.filter(p=>p.saved||old(p.updated)).length
+ const pending=offline||old(reading.updated)||saved>0
+ const state=offline?'Offline':saved===reading.yt.length?'Saved YouTube totals':saved?'Some YouTube totals are saved':old(reading.updated)?'Saved':'Auto-refresh on'
+ $('asof').textContent=state+' · '+(saved?'See channel times':stamp(reading.updated)+' Cairo')
+ $('asof').classList.toggle('old',pending)
+}
+setInterval(()=>{if(!document.hidden&&reading){ageLabels();readingStatus()}},10000)
 async function loadArt(key,id){
  try{
   const res=await fetch('./art.json?v=4',{cache:'no-cache',signal:AbortSignal.timeout(12000)})
